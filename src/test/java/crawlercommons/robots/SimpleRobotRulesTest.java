@@ -61,33 +61,25 @@ public class SimpleRobotRulesTest {
         rules.addRule("/disallowed/", false);
         rules.addRule("*?isallowed=false", false);
         rules.sortRules();
-        URL url1 = new URI("https://example.org/index.html").toURL();
-        URL url2 = new URI("https://example.org/disallowed/file.html").toURL();
-        URL url3 = new URI("https://example.org/").toURL();
-        URL url4 = new URI("https://example.org?isallowed=false").toURL();
-        URL url5 = new URI("https://example.org?isallowed=true").toURL();
-        URL url6 = new URI("https://example.org/?isallowed=false").toURL();
+        var url1 = "https://example.org/index.html";
+        var url2 = "https://example.org/disallowed/file.html";
+        var url3 = "https://example.org/";
+        var url4 = "https://example.org?isallowed=false";
+        var url5 = "https://example.org?isallowed=true";
+        var url6 = "https://example.org/?isallowed=false";
         assertTrue(rules.isAllowed(url1));
         assertFalse(rules.isAllowed(url2));
         assertTrue(rules.isAllowed(url3));
         assertFalse(rules.isAllowed(url4));
         assertTrue(rules.isAllowed(url5));
         assertFalse(rules.isAllowed(url6));
-        assertTrue(rules.isAllowed(url1.toString()));
-        assertFalse(rules.isAllowed(url2.toString()));
-        assertTrue(rules.isAllowed(url3.toString()));
-        assertFalse(rules.isAllowed(url4.toString()));
-        assertTrue(rules.isAllowed(url5.toString()));
-        assertFalse(rules.isAllowed(url6.toString()));
         // test rules mode "allow all" or "allow none"
         rules = new SimpleRobotRules(RobotRulesMode.ALLOW_ALL);
         assertTrue(rules.isAllowAll());
         assertTrue(rules.isAllowed(url4));
-        assertTrue(rules.isAllowed(url4.toString()));
         rules = new SimpleRobotRules(RobotRulesMode.ALLOW_NONE);
         assertTrue(rules.isAllowNone());
         assertFalse(rules.isAllowed(url1));
-        assertFalse(rules.isAllowed(url1.toString()));
     }
 
     @ParameterizedTest

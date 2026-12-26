@@ -17,7 +17,6 @@
 package crawlercommons.robots;
 
 import java.io.Serializable;
-import java.net.URL;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -38,8 +37,6 @@ public abstract class BaseRobotRules implements Serializable {
     public static final long UNSET_CRAWL_DELAY = Long.MIN_VALUE;
 
     public abstract boolean isAllowed(String url);
-
-    public abstract boolean isAllowed(URL url);
 
     public abstract boolean isAllowAll();
 

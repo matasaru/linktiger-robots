@@ -203,53 +203,6 @@ public class SimpleRobotRules extends BaseRobotRules {
         return isAllowedPath(getPath(url, true));
     }
 
-    /**
-     * Check whether a URL is allowed to be fetched according to the robots
-     * rules.
-     * 
-     * @see #isAllowed(String)
-     * 
-     * @param url
-     *            URL to be checked
-     * @return true if the URL is allowed
-     */
-    @Override
-    public boolean isAllowed(URL url) {
-        if (_mode == RobotRulesMode.ALLOW_NONE) {
-            return false;
-        } else if (_mode == RobotRulesMode.ALLOW_ALL) {
-            return true;
-        }
-        return isAllowedPath(getPath(url, true));
-    }
-
-    /**
-     * Check whether a URL is allowed to be fetched according to the robots
-     * rules.
-     *
-     * <p>
-     * Overload accepting a {@link java.net.URI}, added as part of issue <a
-     * href="https://github.com/crawler-commons/crawler-commons/issues/556">#556</a>
-     * to avoid forced conversions between URL representations. It delegates to
-     * the same matching logic as {@link #isAllowed(String)} and
-     * {@link #isAllowed(URL)}.
-     * </p>
-     *
-     * @see #isAllowed(String)
-     *
-     * @param uri
-     *            URI to be checked
-     * @return true if the URI is allowed
-     */
-    public boolean isAllowed(URI uri) {
-        if (_mode == RobotRulesMode.ALLOW_NONE) {
-            return false;
-        } else if (_mode == RobotRulesMode.ALLOW_ALL) {
-            return true;
-        }
-        return isAllowedPath(getPath(uri, true));
-    }
-
     private boolean isAllowedPath(String pathWithQuery) {
         // Always allow robots.txt
         if (pathWithQuery.equals("/robots.txt")) {
@@ -333,18 +286,6 @@ public class SimpleRobotRules extends BaseRobotRules {
             return getPath(urlObj, getWithQuery);
         } catch (Exception e) {
             // If the URL is invalid, we don't really care since the fetch
-            // will fail, so return the root.
-            return "/";
-        }
-    }
-
-    private String getPath(URI uri, boolean getWithQuery) {
-        try {
-            URL urlObj = uri.toURL();
-
-            return getPath(urlObj, getWithQuery);
-        } catch (Exception e) {
-            // If the URI is invalid, we don't really care since the fetch
             // will fail, so return the root.
             return "/";
         }
