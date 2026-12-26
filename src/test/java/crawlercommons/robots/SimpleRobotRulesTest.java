@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import crawlercommons.filters.basic.BasicURLNormalizer;
+import crawlercommons.utils.BasicURLNormalizer;
 import crawlercommons.robots.SimpleRobotRules.RobotRulesMode;
 
 import java.io.ByteArrayInputStream;

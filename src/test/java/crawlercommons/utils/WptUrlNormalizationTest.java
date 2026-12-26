@@ -37,8 +37,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import crawlercommons.filters.basic.BasicURLNormalizer;
-
 /**
  * Runs the vendored WHATWG Web Platform Tests URL corpus
  * ({@code /url-utils/wpt-urltestdata.json}) through the crawler-commons URL

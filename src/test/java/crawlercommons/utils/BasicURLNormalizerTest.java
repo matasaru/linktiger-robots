@@ -14,20 +14,19 @@
  * limitations under the License.
  */
 
-package crawlercommons.filters.basic;
+package crawlercommons.utils;
 
 import static java.util.Arrays.asList;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvFileSource;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import crawlercommons.filters.basic.BasicURLNormalizer.IdnNormalization;
+import crawlercommons.utils.BasicURLNormalizer.IdnNormalization;
 import crawlercommons.utils.idn.IdnConverter;
 import crawlercommons.utils.idn.IdnConverters;
 

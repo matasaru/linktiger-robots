@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-package crawlercommons.filters.basic;
+package crawlercommons.utils;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
@@ -40,10 +40,6 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-
-import crawlercommons.filters.URLFilter;
-import crawlercommons.url.CrawlerURL;
-import crawlercommons.utils.URLUtils;
 import crawlercommons.utils.idn.IdnConverter;
 import crawlercommons.utils.idn.IdnConverters;
 
@@ -68,7 +64,7 @@ import crawlercommons.utils.idn.IdnConverters;
  * </li>
  * </ul>
  */
-public class BasicURLNormalizer extends URLFilter {
+public class BasicURLNormalizer {
     public static final Logger LOG = LoggerFactory.getLogger(BasicURLNormalizer.class);
 
     /**
@@ -177,7 +173,6 @@ public class BasicURLNormalizer extends URLFilter {
         this.idnConverter = builder.idnConverter != null ? builder.idnConverter : IdnConverters.getDefault();
     }
 
-    @Override
     public String filter(String urlString) {
 
         if ("".equals(urlString)) // permit empty
@@ -194,21 +189,16 @@ public class BasicURLNormalizer extends URLFilter {
         // escape to ensure URL does not contain illegal characters
         urlString = escapeUrlString(urlString);
 
-        // Wrap the parsed URL in a CrawlerURL (issue #556) so the alternate
-        // representations and components are obtained through a single,
-        // lazily-cached carrier instead of repeatedly re-parsing strings.
-        CrawlerURL crawlerUrl = parseStringToCrawlerURL(urlString);
-        if (crawlerUrl == null) {
+        URL url = parseStringToURL(urlString);
+        if (url == null) {
             LOG.debug("Malformed URL {}", urlString);
             return null;
         }
 
-        // The protocol/host/port/file components are read from the
-        // java.net.URL view of the CrawlerURL. The java.net.URL parsing
+        // The java.net.URL parsing
         // semantics (e.g. lowercased protocol, lenient host parsing) are
         // intentionally retained here to preserve the externally observable
         // behavior of filter(String).
-        URL url = crawlerUrl.toJavaURL();
         String protocol = url.getProtocol();
         String host = url.getHost();
         int port = url.getPort();
@@ -281,7 +271,7 @@ public class BasicURLNormalizer extends URLFilter {
                     String tempUrl = protocol + "://" + (host == null ? "" : host) + (port == -1 ? "" : ":" + port) + file;
                     file2 = getFileWithNormalizedPath(new URI(tempUrl));
                 } else {
-                    file2 = getFileWithNormalizedPath(crawlerUrl.toJavaURI());
+                    file2 = getFileWithNormalizedPath(url.toURI());
                 }
                 if (!file.equals(file2)) {
                     changed = true;
@@ -303,25 +293,6 @@ public class BasicURLNormalizer extends URLFilter {
             }
 
         return urlString;
-    }
-
-    /**
-     * Tries to parse the given string into a {@link CrawlerURL} (issue #556).
-     * The string is first parsed into a {@link java.net.URL} (applying the same
-     * scheme-prefixing fallback as {@link #parseStringToURL(String)}) and then
-     * wrapped, so the lazily-cached java.net.URL view is reused for component
-     * lookups without re-parsing.
-     *
-     * @param urlString a string which possibly contains a URL
-     * @return a {@link CrawlerURL}, or {@code null} if the string cannot be
-     *         parsed into a valid URL
-     */
-    private static CrawlerURL parseStringToCrawlerURL(String urlString) {
-        URL url = parseStringToURL(urlString);
-        if (url == null) {
-            return null;
-        }
-        return CrawlerURL.of(url);
     }
 
     /**

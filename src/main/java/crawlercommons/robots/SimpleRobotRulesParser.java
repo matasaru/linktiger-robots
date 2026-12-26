@@ -16,14 +16,10 @@
 
 package crawlercommons.robots;
 
-import java.io.IOException;
-import java.net.HttpURLConnection;
 import java.net.MalformedURLException;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URI;
-import java.net.URLConnection;
-import java.net.URLDecoder;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -43,7 +39,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import org.apache.commons.io.IOUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -1593,108 +1588,4 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
     public Set<RobotsExtension> getEnabledExtensions() {
         return Collections.unmodifiableSet(_enabledExtensions);
     }
-
-    public static void main(String[] args) throws IOException, URISyntaxException {
-        if (args.length < 1) {
-            System.err.println("SimpleRobotRulesParser <robots.txt> [[<agentname>] <URL>...]");
-            System.err.println();
-            System.err.println("Parse a robots.txt file");
-            System.err.println("  <robots.txt>\tURL pointing to robots.txt file.");
-            System.err.println("              \tMax. five HTTP redirects are followed.");
-            System.err.println("              \tTo read a local file use a file:// URL");
-            System.err.println("              \t(parsed as http://example.com/robots.txt)");
-            System.err.println("  <agentname> \tuser agent name to check for exclusion rules,");
-            System.err.println("              \ta single 'product token' as per RFC 9309.");
-            System.err.println("              \tIf not defined check with '*'");
-            System.err.println("  <URL>       \tcheck URL whether allowed or forbidden.");
-            System.err.println("              \tIf no URL is given show the robots.txt rules.");
-            System.exit(1);
-        }
-
-        String url = args[0];
-        // empty collection to select rules for wildcard user-agent (*)
-        Collection<String> agentNames = Set.of();
-        String agentName = "*"; // for logging
-        if (args.length >= 2) {
-            agentName = args[1].trim().toLowerCase(Locale.ROOT);
-            agentNames = Set.of(agentName);
-        }
-
-        SimpleRobotRulesParser parser = new SimpleRobotRulesParser();
-        BaseRobotRules rules = null;
-        URL u = new URI(url).toURL();
-        URLConnection connection = u.openConnection();
-        if (!agentNames.isEmpty()) {
-            connection.setRequestProperty("User-Agent", agentName);
-        }
-
-        try {
-            if (connection instanceof HttpURLConnection) {
-                HttpURLConnection httpConnection = (HttpURLConnection) connection;
-                int redirects = 0;
-                int maxRedirects = 5; // "five consecutive redirects" (RFC 9309)
-                while (redirects <= maxRedirects) {
-                    httpConnection.setInstanceFollowRedirects(false);
-                    int code = httpConnection.getResponseCode();
-                    switch (code) {
-                        case HttpURLConnection.HTTP_OK:
-                        System.out.println("Successfully fetched robots.txt");
-                        byte[] content = IOUtils.toByteArray(httpConnection);
-                        rules = parser.parseContent(url, content, httpConnection.getContentType(), agentNames);
-                            break;
-                        case HttpURLConnection.HTTP_MOVED_PERM:
-                        case HttpURLConnection.HTTP_MOVED_TEMP:
-                        case HttpURLConnection.HTTP_SEE_OTHER:
-                        redirects++;
-                        String location = httpConnection.getHeaderField("Location");
-                        if (location == null) {
-                            System.out.println("Redirect without Location header");
-                            rules = parser.failedFetch(code);
-                            break;
-                        }
-                        location = URLDecoder.decode(location, "UTF-8");
-                        u = URLUtils.resolve(u, location);
-                        if (redirects == maxRedirects) {
-                            System.out.println("Reached maximum of " + maxRedirects + " redirects, not following redirect to " + u.toString());
-                            rules = parser.failedFetch(code);
-                            break;
-                        }
-                        System.out.println("Following redirect to " + u.toString());
-                        httpConnection = (HttpURLConnection) u.openConnection();
-                        if (!agentNames.isEmpty()) {
-                            httpConnection.setRequestProperty("User-Agent", agentName);
-                        }
-                        continue; // continue redirecting
-                        default:
-                        System.out.println("Fetch of " + url + " failed with HTTP status code " + code);
-                        rules = parser.failedFetch(code);
-                            break;
-                    }
-                    break;
-                }
-            } else {
-                // not a HTTP URL, maybe file://
-                byte[] content = IOUtils.toByteArray(connection);
-                rules = parser.parseContent(url, content, "text/plain", agentNames);
-                // use artificial URL to avoid problems resolving relative
-                // sitemap paths for file:/ URLs
-                url = "http://example.com/robots.txt";
-            }
-        } catch (IOException e) {
-            System.out.println("Fetch of " + url + " failed with: " + e.getMessage());
-            throw e;
-        }
-
-        if (args.length < 3) {
-            // no URL(s) given, print rules and exit
-            System.out.println("Robot rules for user agentname '" + agentName + "':");
-            System.out.println(rules.toString());
-        } else {
-            System.out.println("Checking URLs:");
-            for (int i = 2; i < args.length; i++) {
-                System.out.println((rules.isAllowed(args[i]) ? "allowed  " : "forbidden") + "\t" + args[i]);
-            }
-        }
-    }
-
 }
