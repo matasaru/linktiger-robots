@@ -22,18 +22,12 @@ import java.net.URL;
 import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.StringTokenizer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -140,31 +134,11 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
     private static final Logger LOGGER = LoggerFactory.getLogger(SimpleRobotRulesParser.class);
 
     private enum RobotDirective {
-        USER_AGENT, DISALLOW,
-
-        ALLOW, CRAWL_DELAY, SITEMAP,
-
-        /**
-         * The &quot;Host&quot; directive was used by Yandex to indicate the
-         * main or canonical host of a set of mirrored web sites, see <a href=
-         * "https://web.archive.org/web/20130509230548/http://help.yandex.com/webmaster/?id=1113851#1113856">Yandex'
-         * Using robots.txt (archived version)</a>
-         */
-        HOST,
-
-        // Google extension
-        NO_INDEX,
-
-        /**
-         * <a href=
-         * "https://en.wikipedia.org/wiki/Automated_Content_Access_Protocol">Automated
-         * Content Access Protocol</a> directives all start with
-         * <code>ACAP-</code>.
-         */
-        ACAP_(true, false),
-
-        // Extensions to the standard
-        REQUEST_RATE, VISIT_TIME, ROBOT_VERSION, COMMENT,
+        USER_AGENT,
+        DISALLOW,
+        ALLOW,
+        CRAWL_DELAY,
+        SITEMAP,
 
         // Line starts with http:, which we treat as sitemap directive.
         HTTP,
@@ -233,11 +207,6 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
          * before the first user-agent line are outside of any group.
          */
         private boolean _seenUserAgent;
-        /**
-         * Values of extension directives with a global fallback, found outside
-         * of any user-agent group.
-         */
-        private Map<RobotsExtension, List<String>> _globalFallbackValues;
 
         /*
          * Counter of warnings reporting invalid rules/lines in the robots.txt
@@ -303,21 +272,6 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
 
         public void clearRules() {
             _curRules.clearRules();
-        }
-
-        /**
-         * Clear the per-group extension data collected so far in the current
-         * rules. Called when a wildcard group is superseded by a matching
-         * specific user-agent group, so that per-group extension values (e.g.
-         * Clean-param) collected under the wildcard do not leak into the rules
-         * of the matched agent. Global (file-wide) extensions are not affected.
-         */
-        public void clearPerGroupExtensions() {
-            for (RobotsExtension ext : RobotsExtension.values()) {
-                if (ext.isPerGroup()) {
-                    _curRules.clearExtensionData(ext);
-                }
-            }
         }
 
         public void addRule(String prefix, boolean allow) {
@@ -402,38 +356,6 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
 
         public void setSeenUserAgent(boolean seenUserAgent) {
             _seenUserAgent = seenUserAgent;
-        }
-
-        /**
-         * Keep a value of an extension directive with a global fallback (see
-         * {@link RobotsExtension#hasGlobalFallback()}) found outside of any
-         * user-agent group.
-         */
-        public void addGlobalFallbackValue(RobotsExtension extension, String value) {
-            if (_globalFallbackValues == null) {
-                _globalFallbackValues = new EnumMap<>(RobotsExtension.class);
-            }
-            _globalFallbackValues.computeIfAbsent(extension, e -> new ArrayList<>()).add(value);
-        }
-
-        /**
-         * Apply the values of extension directives with a global fallback
-         * found outside of any user-agent group, unless the user-agent
-         * group(s) selected for the crawler define values for the directive.
-         * To be called once the entire robots.txt file has been parsed.
-         */
-        public void applyGlobalFallbackValues() {
-            if (_globalFallbackValues == null) {
-                return;
-            }
-            for (Map.Entry<RobotsExtension, List<String>> entry : _globalFallbackValues.entrySet()) {
-                RobotsExtension ext = entry.getKey();
-                if (_curRules.getExtensionData(ext) == null) {
-                    for (String value : entry.getValue()) {
-                        _curRules.addExtensionValue(ext, value);
-                    }
-                }
-            }
         }
 
     }
@@ -635,24 +557,6 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
     private int _maxWarnings;
     private long _maxCrawlDelay;
     private boolean _exactUserAgentMatching;
-    private volatile Set<RobotsExtension> _enabledExtensions = Collections.emptySet();
-    private volatile Map<String, RobotsExtension> _extensionDirectiveLookup = Collections.emptyMap();
-
-    /**
-     * Mapping from {@link RobotDirective} enum values to their corresponding
-     * {@link RobotsExtension}. This allows the parser to capture values for
-     * directives already known to the {@link RobotDirective} enum when the
-     * matching extension is enabled.
-     */
-    private static final Map<RobotDirective, RobotsExtension> DIRECTIVE_TO_EXTENSION = new HashMap<>();
-    static {
-        DIRECTIVE_TO_EXTENSION.put(RobotDirective.HOST, RobotsExtension.HOST);
-        DIRECTIVE_TO_EXTENSION.put(RobotDirective.NO_INDEX, RobotsExtension.NO_INDEX);
-        DIRECTIVE_TO_EXTENSION.put(RobotDirective.REQUEST_RATE, RobotsExtension.REQUEST_RATE);
-        DIRECTIVE_TO_EXTENSION.put(RobotDirective.VISIT_TIME, RobotsExtension.VISIT_TIME);
-        DIRECTIVE_TO_EXTENSION.put(RobotDirective.ROBOT_VERSION, RobotsExtension.ROBOT_VERSION);
-        DIRECTIVE_TO_EXTENSION.put(RobotDirective.COMMENT, RobotsExtension.COMMENT);
-    }
 
     public SimpleRobotRulesParser() {
         this(DEFAULT_MAX_CRAWL_DELAY, DEFAULT_MAX_WARNINGS);
@@ -978,24 +882,14 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
                     break;
 
                 case UNKNOWN:
-                if (!handlePossibleExtension(parseState, line)) {
                     reportWarning(parseState, "Unknown directive in robots.txt file: {}", line);
-                }
                     break;
 
                 case MISSING:
-                if (!handlePossibleExtension(parseState, line)) {
                     reportWarning(parseState, "Unknown line in robots.txt file (size {}): {}", content.length, line);
-                }
-                    break;
-
-                default:
-                    handleKnownDirectiveExtension(parseState, token);
                     break;
             }
         }
-
-        parseState.applyGlobalFallbackValues();
 
         this._numWarningsDuringLastParse.set(parseState._numWarnings);
         SimpleRobotRules result = parseState.getRobotRules();
@@ -1094,7 +988,6 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
                     // user-agent match.
                     state.clearRules();
                     state.clearCrawlDelay();
-                    state.clearPerGroupExtensions();
                 }
                 state.setMatchedRealName(true);
                 state.setAddingRules(true);
@@ -1141,7 +1034,6 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
                     // user-agent match.
                     state.clearRules();
                     state.clearCrawlDelay();
-                    state.clearPerGroupExtensions();
                 }
                 state.setMatchedRealName(true);
                 state.setAddingRules(true);
@@ -1329,113 +1221,6 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
     }
 
     /**
-     * Try to handle a line as an enabled extension directive. Called when the
-     * line was not recognized by the standard {@link RobotDirective} tokenizer.
-     *
-     * @param state
-     *            current parsing state
-     * @param line
-     *            the raw robots.txt line
-     * @return {@code true} if the line was handled as an extension directive
-     */
-    private boolean handlePossibleExtension(ParseState state, String line) {
-        if (_extensionDirectiveLookup.isEmpty()) {
-            return false;
-        }
-        String lowerLine = line.toLowerCase(Locale.ROOT);
-        for (Map.Entry<String, RobotsExtension> entry : _extensionDirectiveLookup.entrySet()) {
-            String prefix = entry.getKey();
-            if (lowerLine.startsWith(prefix)) {
-                String rest = line.substring(prefix.length());
-                Matcher m = COLON_DIRECTIVE_DELIMITER.matcher(rest);
-                if (m.matches()) {
-                    handleExtensionDirective(state, entry.getValue(), m.group(1).trim());
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /**
-     * Capture the value of a {@link RobotDirective} that has a corresponding
-     * {@link RobotsExtension} when that extension is enabled. This handles
-     * directives like HOST, NO_INDEX, REQUEST_RATE, etc. that are already
-     * recognized by the tokenizer but whose values were previously discarded.
-     *
-     * @param state
-     *            current parsing state
-     * @param token
-     *            data for directive
-     */
-    private void handleKnownDirectiveExtension(ParseState state, RobotToken token) {
-        RobotsExtension ext = DIRECTIVE_TO_EXTENSION.get(token.getDirective());
-        if (ext != null && _enabledExtensions.contains(ext)) {
-            handleExtensionDirective(state, ext, token.getData());
-        }
-    }
-
-    /**
-     * Store an extension directive value in the current rules, respecting
-     * per-group vs. global scoping.
-     *
-     * @param state
-     *            current parsing state
-     * @param extension
-     *            the robots.txt extension
-     * @param value
-     *            the directive value (text after the colon, trimmed)
-     */
-    private void handleExtensionDirective(ParseState state, RobotsExtension extension, String value) {
-        if (extension == RobotsExtension.LICENSE) {
-            value = normalizeLicenseUrl(state, value);
-            if (value == null) {
-                return;
-            }
-        }
-        if (extension.isPerGroup()) {
-            if (state.isAddingRules()) {
-                state.getRobotRules().addExtensionValue(extension, value);
-            } else if (extension.hasGlobalFallback() && !state.isSeenUserAgent()) {
-                state.addGlobalFallbackValue(extension, value);
-            }
-        } else {
-            state.getRobotRules().addExtensionValue(extension, value);
-        }
-    }
-
-    /**
-     * Validate and normalize the value of a RSL {@link RobotsExtension#LICENSE
-     * License} directive. The RSL specification requires an absolute URL. For
-     * robustness, relative URLs are resolved against the URL of the robots.txt
-     * file, same as for the Sitemap directive.
-     *
-     * @param state
-     *            current parsing state
-     * @param value
-     *            the directive value
-     * @return the absolute license URL, or {@code null} if the value is not a
-     *         valid URL
-     */
-    private String normalizeLicenseUrl(ParseState state, String value) {
-        if (value.isEmpty()) {
-            reportWarning(state, "Empty License directive");
-            return null;
-        }
-        try {
-            URL licenseUrl = resolveUrl(state, value);
-            String hostname = licenseUrl.getHost();
-            if ((hostname != null) && (hostname.length() > 0)) {
-                return licenseUrl.toExternalForm();
-            }
-        } catch (Exception e) {
-            // invalid URL, reported below
-        }
-        reportWarning(state, "Invalid URL with License directive: {}", value);
-        return null;
-    }
-
-    /**
      * Get the number of warnings due to invalid rules/lines in the latest
      * processed robots.txt file (see
      * {@link #parseContent(String, byte[], String, String)}.
@@ -1530,62 +1315,5 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
      */
     public boolean isExactUserAgentMatching() {
         return _exactUserAgentMatching;
-    }
-
-    /**
-     * Enable a single robots.txt extension directive. When enabled, the
-     * parser will capture the directive's value(s) in the returned
-     * {@link SimpleRobotRules} and suppress any &quot;unknown directive&quot;
-     * warnings for that directive.
-     *
-     * @param extension
-     *            the extension to enable
-     * @see #enableExtensions(Collection)
-     * @see #enableAllExtensions()
-     */
-    public void enableExtension(RobotsExtension extension) {
-        enableExtensions(EnumSet.of(extension));
-    }
-
-    /**
-     * Enable a collection of robots.txt extension directives. When enabled,
-     * the parser will capture each directive's value(s) in the returned
-     * {@link SimpleRobotRules} and suppress any &quot;unknown directive&quot;
-     * warnings for those directives.
-     *
-     * @param extensions
-     *            the extensions to enable
-     * @see #enableExtension(RobotsExtension)
-     * @see #enableAllExtensions()
-     */
-    public void enableExtensions(Collection<RobotsExtension> extensions) {
-        _enabledExtensions = EnumSet.copyOf(extensions);
-        _extensionDirectiveLookup = new HashMap<>();
-        for (RobotsExtension ext : _enabledExtensions) {
-            _extensionDirectiveLookup.put(ext.getDirectiveName(), ext);
-            for (String alias : ext.getAliases()) {
-                _extensionDirectiveLookup.put(alias, ext);
-            }
-        }
-    }
-
-    /**
-     * Enable all known robots.txt extension directives. This is a convenience
-     * method equivalent to
-     * {@code enableExtensions(EnumSet.allOf(RobotsExtension.class))}.
-     *
-     * @see #enableExtension(RobotsExtension)
-     * @see #enableExtensions(Collection)
-     */
-    public void enableAllExtensions() {
-        enableExtensions(EnumSet.allOf(RobotsExtension.class));
-    }
-
-    /**
-     * @return the set of currently enabled extensions (may be empty, never
-     *         {@code null})
-     */
-    public Set<RobotsExtension> getEnabledExtensions() {
-        return Collections.unmodifiableSet(_enabledExtensions);
     }
 }
