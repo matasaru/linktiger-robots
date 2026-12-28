@@ -271,7 +271,7 @@ public class RobotRules {
         } else if (_mode == RobotRulesMode.ALLOW_ALL) {
             return true;
         }
-        return isAllowedPath(getPath(url, true));
+        return isAllowedPath(getPath(url));
     }
 
     private boolean isAllowedPath(String pathWithQuery) {
@@ -350,11 +350,11 @@ public class RobotRules {
         return BasicURLNormalizer.escapePath(BasicURLNormalizer.unescapePath(urlPathQuery), additionalEncodedBytes);
     }
 
-    private String getPath(String url, boolean getWithQuery) {
+    private String getPath(String url) {
         try {
             URL urlObj = new URI(url).toURL();
 
-            return getPath(urlObj, getWithQuery);
+            return getPath(urlObj);
         } catch (Exception e) {
             // If the URL is invalid, we don't really care since the fetch
             // will fail, so return the root.
@@ -362,14 +362,14 @@ public class RobotRules {
         }
     }
 
-    private String getPath(URL url, boolean getWithQuery) {
+    private String getPath(URL url) {
         String path = url.getPath();
         if ((path == null) || (path.equals(""))) {
             path = "/";
         }
 
         String query = url.getQuery();
-        if (getWithQuery && query != null) {
+        if (query != null) {
             path += "?" + query;
         }
 
