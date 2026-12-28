@@ -59,10 +59,10 @@ public class RobotRules {
     /**
      * Single rule that maps from a path prefix to an allow flag.
      */
-    public record RobotRule(String prefix, boolean allow) implements Comparable<RobotRule> {
+    public record Rule(String prefix, boolean allow) implements Comparable<Rule> {
 
         @Override
-        public int compareTo(RobotRule o) {
+        public int compareTo(Rule o) {
             // order from longest to shortest path prefixes/patterns
             if (prefix.length() < o.prefix.length()) {
                 return 1;
@@ -88,7 +88,7 @@ public class RobotRules {
 
     static final long UNSET_CRAWL_DELAY = Long.MIN_VALUE;
 
-    private ArrayList<RobotRule> _rules;
+    private ArrayList<Rule> _rules;
     private final RobotRulesMode _mode;
     private long _crawlDelay = UNSET_CRAWL_DELAY;
     private boolean _deferVisits = false;
@@ -124,13 +124,13 @@ public class RobotRules {
             allow = true;
         }
 
-        _rules.add(new RobotRule(prefix, allow));
+        _rules.add(new Rule(prefix, allow));
     }
 
     /**
      * @return the list of allow/disallow rules
      */
-    public List<RobotRule> getRobotRules() {
+    public List<Rule> getRobotRules() {
         return this._rules;
     }
 
@@ -232,7 +232,7 @@ public class RobotRules {
 
         boolean isAllowed = true;
         int longestRuleMatch = Integer.MIN_VALUE;
-        for (RobotRule rule : _rules) {
+        for (Rule rule : _rules) {
             int matchLength = ruleMatches(pathWithQuery, rule.prefix);
             if (matchLength == -1) {
                 /*
@@ -428,7 +428,7 @@ public class RobotRules {
      * Sort and deduplicate robot rules. This method must be called after the
      * robots.txt has been processed and before rule matching.
      * 
-     * The ordering is implemented in {@link RobotRule#compareTo(RobotRule)} and
+     * The ordering is implemented in {@link Rule#compareTo(Rule)} and
      * defined by <a
      * href="https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.2">RFC
      * 9309, section 2.2.2</a>:
@@ -516,7 +516,7 @@ public class RobotRules {
             sb.append(" - number of rules: ").append(nRules).append('\n');
             int numOfRulesToShow = Math.min(nRules, 10);
             for (int i = 0; i < numOfRulesToShow; i++) {
-                RobotRule r = _rules.get(i);
+                Rule r = _rules.get(i);
                 sb.append(r.allow ? "   A" : "   Disa").append("llow: ").append(r.prefix).append('\n');
             }
         }
