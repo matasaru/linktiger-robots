@@ -354,36 +354,32 @@ public class RobotRules {
         try {
             URL urlObj = new URI(url).toURL();
 
-            return getPath(urlObj);
+            String path = urlObj.getPath();
+            if ((path == null) || (path.equals(""))) {
+                path = "/";
+            }
+
+            String query = urlObj.getQuery();
+            if (query != null) {
+                path += "?" + query;
+            }
+
+            /*
+             * We used to lower-case the path, but Google and RFC 9309 require
+             * case-sensitive matching.
+             * 
+             * However, we need to properly decode percent-encoded characters, but
+             * preserve those escaped characters which have special semantics in
+             * path matching, e.g. slash `/`. However, for the implementation of the
+             * path matching requires that asterisk `*` and dollar `$` are
+             * exceptionally percent-encoded.
+             */
+            return escapePath(path, specialCharactersPathMatching);
         } catch (Exception e) {
             // If the URL is invalid, we don't really care since the fetch
             // will fail, so return the root.
             return "/";
         }
-    }
-
-    private String getPath(URL url) {
-        String path = url.getPath();
-        if ((path == null) || (path.equals(""))) {
-            path = "/";
-        }
-
-        String query = url.getQuery();
-        if (query != null) {
-            path += "?" + query;
-        }
-
-        /*
-         * We used to lower-case the path, but Google and RFC 9309 require
-         * case-sensitive matching.
-         * 
-         * However, we need to properly decode percent-encoded characters, but
-         * preserve those escaped characters which have special semantics in
-         * path matching, e.g. slash `/`. However, for the implementation of the
-         * path matching requires that asterisk `*` and dollar `$` are
-         * exceptionally percent-encoded.
-         */
-        return escapePath(path, specialCharactersPathMatching);
     }
 
     private int ruleMatches(String text, String pattern) {
