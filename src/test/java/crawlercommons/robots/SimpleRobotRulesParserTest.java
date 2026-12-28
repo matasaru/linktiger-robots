@@ -1400,28 +1400,28 @@ public class SimpleRobotRulesParserTest {
         byte[] robotstxt = readFile("/robots/rfc9309-example-simple-robots.txt");
 
         BaseRobotRules rules = createRobotRules("foobot", robotstxt);
-        assertEquals(3, ((SimpleRobotRules) rules).getRobotRules().size());
+        assertEquals(3, ((RobotRules) rules).getRobotRules().size());
         assertTrue(rules.isAllowed("https://example.org/example/page.html"));
         assertTrue(rules.isAllowed("https://example.org/example/allowed.gif"));
         assertFalse(rules.isAllowed("https://example.org/"));
         assertFalse(rules.isAllowed("https://example.org/path/index.html"));
 
         rules = createRobotRules("barbot", robotstxt);
-        assertEquals(1, ((SimpleRobotRules) rules).getRobotRules().size());
+        assertEquals(1, ((RobotRules) rules).getRobotRules().size());
         assertTrue(rules.isAllowed("https://example.org/"));
         assertFalse(rules.isAllowed("https://example.org/example/page.html"));
         rules = createRobotRules("bazbot", robotstxt);
-        assertEquals(1, ((SimpleRobotRules) rules).getRobotRules().size());
+        assertEquals(1, ((RobotRules) rules).getRobotRules().size());
         assertTrue(rules.isAllowed("https://example.org/"));
         assertFalse(rules.isAllowed("https://example.org/example/page.html"));
 
         rules = createRobotRules("quxbot", robotstxt);
-        assertEquals(0, ((SimpleRobotRules) rules).getRobotRules().size());
+        assertEquals(0, ((RobotRules) rules).getRobotRules().size());
         assertTrue(rules.isAllowed("https://example.org/"));
         assertTrue(rules.isAllowed("https://example.org/example/page.html"));
 
         rules = createRobotRules("anyotherbot", robotstxt);
-        assertEquals(3, ((SimpleRobotRules) rules).getRobotRules().size());
+        assertEquals(3, ((RobotRules) rules).getRobotRules().size());
         assertTrue(rules.isAllowed("https://example.org/publications/doc1.html"));
         assertFalse(rules.isAllowed("https://example.org/example/page.html"));
         assertFalse(rules.isAllowed("https://example.org/example.gif"));
@@ -1436,21 +1436,21 @@ public class SimpleRobotRulesParserTest {
 
         robotstxt = readFile("/robots/rfc9309-example-rule-group-merging.txt");
         rules = createRobotRules("examplebot", robotstxt);
-        assertEquals(3, ((SimpleRobotRules) rules).getRobotRules().size());
+        assertEquals(3, ((RobotRules) rules).getRobotRules().size());
         assertFalse(rules.isAllowed("https://example.org/foo"));
         assertFalse(rules.isAllowed("https://example.org/bar"));
         assertFalse(rules.isAllowed("https://example.org/baz"));
         assertTrue(rules.isAllowed("https://example.org/"), "implicitly allowed");
 
         rules = createRobotRules("anyotherbot", robotstxt);
-        assertEquals(2, ((SimpleRobotRules) rules).getRobotRules().size());
+        assertEquals(2, ((RobotRules) rules).getRobotRules().size());
         assertFalse(rules.isAllowed("https://example.org/foo"));
         assertFalse(rules.isAllowed("https://example.org/bar"));
         assertTrue(rules.isAllowed("https://example.org/baz"));
         assertTrue(rules.isAllowed("https://example.org/"), "implicitly allowed");
 
         rules = createRobotRules("bazbot", robotstxt);
-        assertEquals(1, ((SimpleRobotRules) rules).getRobotRules().size());
+        assertEquals(1, ((RobotRules) rules).getRobotRules().size());
         assertTrue(rules.isAllowed("https://example.org/foo"));
         assertTrue(rules.isAllowed("https://example.org/bar"));
         assertFalse(rules.isAllowed("https://example.org/baz"));
@@ -1492,7 +1492,7 @@ public class SimpleRobotRulesParserTest {
 
         Collection<String> robotNames = SimpleRobotRulesParser.sanitizeRobotNames(Set.of("FOOBOT", "*"));
         BaseRobotRules rules = createRobotRules(robotNames, robotstxt, true);
-        assertEquals(3, ((SimpleRobotRules) rules).getRobotRules().size());
+        assertEquals(3, ((RobotRules) rules).getRobotRules().size());
         assertTrue(rules.isAllowed("https://example.org/example/page.html"));
         assertTrue(rules.isAllowed("https://example.org/example/allowed.gif"));
         assertFalse(rules.isAllowed("https://example.org/"));
@@ -1528,7 +1528,7 @@ public class SimpleRobotRulesParserTest {
 
         SimpleRobotRulesParser robotParser = new SimpleRobotRulesParser();
 
-        SimpleRobotRules rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, "text/plain", Set.of("mybot"));
+        RobotRules rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, "text/plain", Set.of("mybot"));
         assertEquals(10000, rules.getCrawlDelay());
         assertFalse(rules.isAllowed("https://example.com/private/"), "explicitely disallowed");
         assertTrue(rules.isAllowed("https://example.com/login/"), "implicitely allowed");

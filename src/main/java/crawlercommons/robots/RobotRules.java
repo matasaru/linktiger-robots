@@ -47,7 +47,7 @@ import crawlercommons.utils.BasicURLNormalizer;
  */
 
 @SuppressWarnings("serial")
-public class SimpleRobotRules extends BaseRobotRules {
+public class RobotRules extends BaseRobotRules {
 
     public enum RobotRulesMode {
         ALLOW_ALL, ALLOW_NONE, ALLOW_SOME
@@ -135,11 +135,11 @@ public class SimpleRobotRules extends BaseRobotRules {
         specialCharactersPathMatching['$'] = true;
     }
 
-    public SimpleRobotRules() {
+    public RobotRules() {
         this(RobotRulesMode.ALLOW_SOME);
     }
 
-    public SimpleRobotRules(RobotRulesMode mode) {
+    public RobotRules(RobotRulesMode mode) {
         super();
 
         _mode = mode;
@@ -473,7 +473,7 @@ public class SimpleRobotRules extends BaseRobotRules {
             return false;
         if (getClass() != obj.getClass())
             return false;
-        SimpleRobotRules other = (SimpleRobotRules) obj;
+        RobotRules other = (RobotRules) obj;
         if (_mode != other._mode)
             return false;
         if (_rules == null) {

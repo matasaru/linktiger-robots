@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import crawlercommons.robots.SimpleRobotRules.RobotRulesMode;
+import crawlercommons.robots.RobotRules.RobotRulesMode;
 import crawlercommons.utils.URLUtils;
 
 /**
@@ -45,7 +45,7 @@ import crawlercommons.utils.URLUtils;
  * 
  * <p>
  * This implementation of {@link BaseRobotsParser} retrieves a set of
- * {@link SimpleRobotRules rules} for an agent with the given name from the
+ * {@link RobotRules rules} for an agent with the given name from the
  * <code>robots.txt</code> file of a given domain. The implementation follows
  * <a href="https://www.rfc-editor.org/rfc/rfc9309.html#name-access-method">RFC
  * 9309</a>. The following robots.txt extensions are supported:</p>
@@ -217,12 +217,12 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
         private String _url;
         private Collection<String> _targetNames;
 
-        private SimpleRobotRules _curRules;
+        private RobotRules _curRules;
 
         public ParseState(String url, Collection<String> targetNames) {
             _url = url;
             _targetNames = targetNames;
-            _curRules = new SimpleRobotRules();
+            _curRules = new RobotRules();
         }
 
         public Collection<String> getTargetNames() {
@@ -338,7 +338,7 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
             _curRules.setCrawlDelay(BaseRobotRules.UNSET_CRAWL_DELAY);
         }
 
-        public SimpleRobotRules getRobotRules() {
+        public RobotRules getRobotRules() {
             return _curRules;
         }
 
@@ -601,28 +601,28 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
      * <li>"Unreachable" Status (HTTP 500-599): disallow all</li>
      * <li>every other HTTP status code is treated as "allow all", but further
      * visits on the server are deferred (see
-     * {@link SimpleRobotRules#setDeferVisits(boolean)})</li>
+     * {@link RobotRules#setDeferVisits(boolean)})</li>
      * </ul>
      */
     @Override
-    public SimpleRobotRules failedFetch(int httpStatusCode) {
-        SimpleRobotRules result;
+    public RobotRules failedFetch(int httpStatusCode) {
+        RobotRules result;
 
         if ((httpStatusCode >= 200) && (httpStatusCode < 300)) {
             throw new IllegalStateException("Can't use status code constructor with 2xx response");
         } else if ((httpStatusCode >= 300) && (httpStatusCode < 400)) {
             // Should only happen if we're getting endless redirects (more than
             // our follow limit), so treat it as a temporary failure.
-            result = new SimpleRobotRules(RobotRulesMode.ALLOW_NONE);
+            result = new RobotRules(RobotRulesMode.ALLOW_NONE);
             result.setDeferVisits(true);
         } else if ((httpStatusCode >= 400) && (httpStatusCode < 500)) {
             // Some sites return 410 (gone) instead of 404 (not found), so treat
             // as the same. Actually treat all (including forbidden) as "no
             // robots.txt", as that's what Google and other search engines do.
-            result = new SimpleRobotRules(RobotRulesMode.ALLOW_ALL);
+            result = new RobotRules(RobotRulesMode.ALLOW_ALL);
         } else {
             // Treat all other status codes as a temporary failure.
-            result = new SimpleRobotRules(RobotRulesMode.ALLOW_NONE);
+            result = new RobotRules(RobotRulesMode.ALLOW_NONE);
             result.setDeferVisits(true);
         }
 
@@ -643,7 +643,7 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
      */
     @Deprecated
     @Override
-    public SimpleRobotRules parseContent(String url, byte[] content, String contentType, String robotNames) {
+    public RobotRules parseContent(String url, byte[] content, String contentType, String robotNames) {
         return parseRobotsTxt(url, content, contentType, new LinkedHashSet<>(Arrays.asList(splitRobotNames(robotNames))));
     }
 
@@ -737,7 +737,7 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
      *             ({@link #setExactUserAgentMatching(boolean)})
      */
     @Override
-    public SimpleRobotRules parseContent(String url, byte[] content, String contentType, Collection<String> robotNames) {
+    public RobotRules parseContent(String url, byte[] content, String contentType, Collection<String> robotNames) {
         if (isExactUserAgentMatching()) {
             for (String robotName : robotNames) {
                 if (!isValidUserAgentToObey(robotName)) {
@@ -754,11 +754,11 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
         return parseRobotsTxt(url, content, contentType, robotNames);
     }
 
-    private SimpleRobotRules parseRobotsTxt(String url, byte[] content, String contentType, Collection<String> robotNames) {
+    private RobotRules parseRobotsTxt(String url, byte[] content, String contentType, Collection<String> robotNames) {
 
         // If there's nothing there, treat it like we have no restrictions.
         if ((content == null) || (content.length == 0)) {
-            return new SimpleRobotRules(RobotRulesMode.ALLOW_ALL);
+            return new RobotRules(RobotRulesMode.ALLOW_ALL);
         }
 
         int bytesLen = content.length;
@@ -809,7 +809,7 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
         if (isHtmlType || SIMPLE_HTML_PATTERN.matcher(contentAsStr).find()) {
             if (!USER_AGENT_PATTERN.matcher(contentAsStr).find()) {
                 LOGGER.trace("Found non-robots.txt HTML file: {}", url);
-                return new SimpleRobotRules(RobotRulesMode.ALLOW_ALL);
+                return new RobotRules(RobotRulesMode.ALLOW_ALL);
             } else {
                 // We'll try to strip out HTML tags below.
                 if (isHtmlType) {
@@ -892,12 +892,12 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
         }
 
         this._numWarningsDuringLastParse.set(parseState._numWarnings);
-        SimpleRobotRules result = parseState.getRobotRules();
+        RobotRules result = parseState.getRobotRules();
         if (result.getCrawlDelay() > _maxCrawlDelay) {
             // Some evil sites use a value like 3600 (seconds) for the crawl
             // delay, which would cause lots of problems for us.
             LOGGER.debug("Crawl delay exceeds max value - so disallowing all URLs: {}", url);
-            return new SimpleRobotRules(RobotRulesMode.ALLOW_NONE);
+            return new RobotRules(RobotRulesMode.ALLOW_NONE);
         } else {
             result.sortRules();
             return result;
@@ -1054,14 +1054,14 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
      * <code>$</code>, etc.) are left as is (do not decode if percent-encoded).
      * </ul>
      * 
-     * This method uses {@link SimpleRobotRules#escapePath(String, boolean[])}
+     * This method uses {@link RobotRules#escapePath(String, boolean[])}
      * to normalize the URL path before matching against allow/disallow rules.
      * 
      * @param path
      * @return clean and encoded path
      */
     private String normalizePathDirective(String path) {
-        return SimpleRobotRules.escapePath(path.trim(), null);
+        return RobotRules.escapePath(path.trim(), null);
     }
 
     /**

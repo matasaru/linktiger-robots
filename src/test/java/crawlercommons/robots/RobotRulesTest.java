@@ -21,7 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import crawlercommons.utils.BasicURLNormalizer;
-import crawlercommons.robots.SimpleRobotRules.RobotRulesMode;
+import crawlercommons.robots.RobotRules.RobotRulesMode;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -30,16 +30,15 @@ import java.io.ObjectOutputStream;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.net.URL;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class SimpleRobotRulesTest {
+public class RobotRulesTest {
 
     @Test
     public void testSerialization() throws Exception {
-        SimpleRobotRules expectedRules = new SimpleRobotRules();
+        RobotRules expectedRules = new RobotRules();
         expectedRules.addRule("/images/", true);
         expectedRules.addSitemap("sitemap.xml");
 
@@ -49,14 +48,14 @@ public class SimpleRobotRulesTest {
         oos.close();
 
         final ObjectInputStream iis = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()));
-        SimpleRobotRules actualRules = (SimpleRobotRules) iis.readObject();
+        RobotRules actualRules = (RobotRules) iis.readObject();
 
         assertTrue(expectedRules.equals(actualRules));
     }
 
     @Test
     public void testIsAllowed() throws MalformedURLException, URISyntaxException {
-        SimpleRobotRules rules = new SimpleRobotRules();
+        RobotRules rules = new RobotRules();
         rules.addRule("/", true);
         rules.addRule("/disallowed/", false);
         rules.addRule("*?isallowed=false", false);
@@ -74,10 +73,10 @@ public class SimpleRobotRulesTest {
         assertTrue(rules.isAllowed(url5));
         assertFalse(rules.isAllowed(url6));
         // test rules mode "allow all" or "allow none"
-        rules = new SimpleRobotRules(RobotRulesMode.ALLOW_ALL);
+        rules = new RobotRules(RobotRulesMode.ALLOW_ALL);
         assertTrue(rules.isAllowAll());
         assertTrue(rules.isAllowed(url4));
-        rules = new SimpleRobotRules(RobotRulesMode.ALLOW_NONE);
+        rules = new RobotRules(RobotRulesMode.ALLOW_NONE);
         assertTrue(rules.isAllowNone());
         assertFalse(rules.isAllowed(url1));
     }
@@ -86,7 +85,7 @@ public class SimpleRobotRulesTest {
     @CsvSource({ "https://www.example.com/foo/../disallowed/bar.html", //
                     "https://www.example.com////disallowed/bar.html" })
     public void testUrlsNotNormalized(String urlNotNormalized) throws URISyntaxException {
-        SimpleRobotRules rules = new SimpleRobotRules();
+        RobotRules rules = new RobotRules();
         rules.addRule("/", true);
         rules.addRule("/disallowed/", false);
         // URL would be disallowed if normalized
