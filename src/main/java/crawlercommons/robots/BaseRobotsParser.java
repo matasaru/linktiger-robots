@@ -65,7 +65,7 @@ public abstract class BaseRobotsParser implements Serializable {
      * @return robot rules.
      */
     @Deprecated
-    public abstract BaseRobotRules parseContent(String url, byte[] content, String contentType, String robotNames);
+    public abstract RobotRules parseContent(String url, byte[] content, String contentType, String robotNames);
 
     /**
      * Parse the robots.txt file in <i>content</i>, and return rules appropriate
@@ -88,7 +88,7 @@ public abstract class BaseRobotsParser implements Serializable {
      *            robots.txt file.
      * @return robot rules.
      */
-    public abstract BaseRobotRules parseContent(String url, byte[] content, String contentType, Collection<String> robotNames);
+    public abstract RobotRules parseContent(String url, byte[] content, String contentType, Collection<String> robotNames);
 
     /**
      * The fetch of robots.txt failed, so return rules appropriate for the given
@@ -98,6 +98,6 @@ public abstract class BaseRobotsParser implements Serializable {
      *            a failure status code (NOT 2xx)
      * @return robot rules
      */
-    public abstract BaseRobotRules failedFetch(int httpStatusCode);
+    public abstract RobotRules failedFetch(int httpStatusCode);
 
 }

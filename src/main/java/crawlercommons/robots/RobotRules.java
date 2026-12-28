@@ -20,13 +20,19 @@ import java.io.Serializable;
 import java.net.URI;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import crawlercommons.utils.BasicURLNormalizer;
 
 /**
- * {@inheritDoc}
+ * Result from parsing a single robots.txt file – a set of allow/disallow rules
+ * to check whether a given URL is allowed, and optionally a <a href=
+ * "https://en.wikipedia.org/wiki/Robots.txt#Crawl-delay_directive"
+ * >Crawl-delay</a> and <a
+ * href="https://www.sitemaps.org/protocol.html#submit_robots">Sitemap</a> URLs.
  * 
  * <p>
  * Allow/disallow rules are matched following the <a
@@ -45,9 +51,7 @@ import crawlercommons.utils.BasicURLNormalizer;
  * Exclusion on Wikipedia</a>
  * </p>
  */
-
-@SuppressWarnings("serial")
-public class RobotRules extends BaseRobotRules {
+public class RobotRules {
 
     public enum RobotRulesMode {
         ALLOW_ALL, ALLOW_NONE, ALLOW_SOME
@@ -125,9 +129,6 @@ public class RobotRules extends BaseRobotRules {
 
     }
 
-    protected ArrayList<RobotRule> _rules;
-    protected RobotRulesMode _mode;
-
     /** Special characters which require percent-encoding for path matching */
     protected final static boolean[] specialCharactersPathMatching = new boolean[128];
     static {
@@ -135,13 +136,21 @@ public class RobotRules extends BaseRobotRules {
         specialCharactersPathMatching['$'] = true;
     }
 
+    static final long UNSET_CRAWL_DELAY = Long.MIN_VALUE;
+
+    private ArrayList<RobotRule> _rules;
+    private final RobotRulesMode _mode;
+    private long _crawlDelay = UNSET_CRAWL_DELAY;
+    private boolean _deferVisits = false;
+    private boolean _matchedWildcard = false;
+    private final LinkedHashSet<String> _sitemaps = new LinkedHashSet<>();    
+
+
     public RobotRules() {
         this(RobotRulesMode.ALLOW_SOME);
     }
 
     public RobotRules(RobotRulesMode mode) {
-        super();
-
         _mode = mode;
         _rules = new ArrayList<>();
     }
@@ -176,6 +185,69 @@ public class RobotRules extends BaseRobotRules {
     }
 
     /**
+     * Get Crawl-delay (in milliseconds)
+     *
+     * @return Crawl-delay defined in the robots.txt for the given agent name,
+     *         or {@link UNSET_CRAWL_DELAY} if not defined.
+     */
+    public long getCrawlDelay() {
+        return _crawlDelay;
+    }
+
+    /**
+     * @param crawlDelay
+     *            Crawl-Delay in milliseconds
+     */
+    public void setCrawlDelay(long crawlDelay) {
+        _crawlDelay = crawlDelay;
+    }
+
+    /**
+     * @return whether to defer visits to the server
+     */
+    public boolean isDeferVisits() {
+        return _deferVisits;
+    }
+
+    /**
+     * Indicate to defer visits to the server, e.g. to wait until the robots.txt
+     * becomes available.
+     */
+    public void setDeferVisits(boolean deferVisits) {
+        _deferVisits = deferVisits;
+    }
+
+    /**
+     * Returns whether the wildcard user agent (*) was matched.
+     *
+     * @return true if the wildcard user agent was matched; false otherwise.
+     */
+
+    public boolean isMatchedWildcard() {
+        return _matchedWildcard;
+    }
+
+    /**
+     * Sets whether the wildcard user agent (*) was matched.
+     *
+     * @param matchedWildcard
+     *            true if the wildcard user agent was matched; false otherwise.
+     */
+    public void setMatchedWildcard(boolean matchedWildcard) {
+        this._matchedWildcard = matchedWildcard;
+    }
+
+    /** Add sitemap URL to rules if not a duplicate */
+    public void addSitemap(String sitemap) {
+        _sitemaps.add(sitemap);
+    }
+
+    /** Get URLs of sitemap links found in robots.txt */
+    public List<String> getSitemaps() {
+        return new ArrayList<>(_sitemaps);
+    }
+
+    /**
      * Check whether a URL is allowed to be fetched according to the robots
      * rules.
      * 
@@ -193,7 +265,6 @@ public class RobotRules extends BaseRobotRules {
      *            URL string to be checked
      * @return true if the URL is allowed
      */
-    @Override
     public boolean isAllowed(String url) {
         if (_mode == RobotRulesMode.ALLOW_NONE) {
             return false;
@@ -436,7 +507,6 @@ public class RobotRules extends BaseRobotRules {
      * 
      * @return true if all URLs are allowed.
      */
-    @Override
     public boolean isAllowAll() {
         return _mode == RobotRulesMode.ALLOW_ALL;
     }
@@ -451,41 +521,34 @@ public class RobotRules extends BaseRobotRules {
      * 
      * @return true if no URLs are allowed.
      */
-    @Override
     public boolean isAllowNone() {
         return _mode == RobotRulesMode.ALLOW_NONE;
     }
 
     @Override
-    public int hashCode() {
-        final int prime = 31;
-        int result = super.hashCode();
-        result = prime * result + ((_mode == null) ? 0 : _mode.hashCode());
-        result = prime * result + ((_rules == null) ? 0 : _rules.hashCode());
-        return result;
+    public final boolean equals(Object o) {
+        if (!(o instanceof RobotRules that)) {
+            return false;
+        }
+
+        return _crawlDelay == that._crawlDelay
+            && Objects.equals(_rules, that._rules) 
+            && _mode == that._mode 
+            && _sitemaps.equals(that._sitemaps);
     }
 
     @Override
-    public boolean equals(Object obj) {
-        if (this == obj)
-            return true;
-        if (!super.equals(obj))
-            return false;
-        if (getClass() != obj.getClass())
-            return false;
-        RobotRules other = (RobotRules) obj;
-        if (_mode != other._mode)
-            return false;
-        if (_rules == null) {
-            if (other._rules != null)
-                return false;
-        } else if (!_rules.equals(other._rules))
-            return false;
-        return true;
+    public int hashCode() {
+        int result = Objects.hashCode(_rules);
+        result = 31 * result + _mode.hashCode();
+        result = 31 * result + Long.hashCode(_crawlDelay);
+        result = 31 * result + _sitemaps.hashCode();
+        return result;
     }
 
     /*
-     * {@inheritDoc}
+     * Returns a string with the crawl delay as well as a list of sitemaps if
+     * they exist (and aren't more than 10).
      * 
      * In addition, the number of allow/disallow rules and the most specific
      * rules by pattern length are shown (ten rules, at maximum).

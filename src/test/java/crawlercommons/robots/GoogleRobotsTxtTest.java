@@ -41,7 +41,7 @@ public class GoogleRobotsTxtTest {
     boolean isUserAgentAllowed(String robotstxt, String userAgent, String url) {
         Collection<String> agentNames = new ArrayList<>();
         agentNames.add(userAgent.toLowerCase(Locale.ROOT));
-        BaseRobotRules rules = RobotRulesParserTest.createRobotRules(agentNames, robotstxt, true);
+        RobotRules rules = RobotRulesParserTest.createRobotRules(agentNames, robotstxt, true);
         return rules.isAllowed(url);
     }
 
@@ -1753,7 +1753,7 @@ public class GoogleRobotsTxtTest {
          * EXPECT_EQ(sitemap_loc, report.sitemap());
          */
         String robotstxtSitemap = robotstxt + "Sitemap: " + sitemap_loc + "\n";
-        BaseRobotRules rules = RobotRulesParserTest.createRobotRules("*", robotstxtSitemap, true);
+        RobotRules rules = RobotRulesParserTest.createRobotRules("*", robotstxtSitemap, true);
         List<String> sitemaps = rules.getSitemaps();
         assertNotNull(sitemaps);
         assertEquals(1, sitemaps.size());

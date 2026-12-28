@@ -292,7 +292,7 @@ public class RobotRulesParser extends BaseRobotsParser {
          * </p>
          * 
          * This methods sets the Crawl-delay in the robots rules
-         * ({@link BaseRobotRules#setCrawlDelay(long)})
+         * ({@link RobotRules#setCrawlDelay(long)})
          * <ul>
          * <li>always if the given agent name was matched in the current
          * group</li>
@@ -324,7 +324,7 @@ public class RobotRulesParser extends BaseRobotsParser {
                     _curRules.setCrawlDelay(delay);
                 }
                 _crawlDelaySetRealName = true;
-            } else if (_curRules.getCrawlDelay() == BaseRobotRules.UNSET_CRAWL_DELAY) {
+            } else if (_curRules.getCrawlDelay() == RobotRules.UNSET_CRAWL_DELAY) {
                 // not set yet
                 _curRules.setCrawlDelay(delay);
             } else if (_curRules.getCrawlDelay() > delay) {
@@ -335,7 +335,7 @@ public class RobotRulesParser extends BaseRobotsParser {
         }
 
         public void clearCrawlDelay() {
-            _curRules.setCrawlDelay(BaseRobotRules.UNSET_CRAWL_DELAY);
+            _curRules.setCrawlDelay(RobotRules.UNSET_CRAWL_DELAY);
         }
 
         public RobotRules getRobotRules() {

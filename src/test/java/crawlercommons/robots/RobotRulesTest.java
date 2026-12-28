@@ -23,10 +23,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import crawlercommons.utils.BasicURLNormalizer;
 import crawlercommons.robots.RobotRules.RobotRulesMode;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -35,23 +31,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class RobotRulesTest {
-
-    @Test
-    public void testSerialization() throws Exception {
-        RobotRules expectedRules = new RobotRules();
-        expectedRules.addRule("/images/", true);
-        expectedRules.addSitemap("sitemap.xml");
-
-        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        ObjectOutputStream oos = new ObjectOutputStream(bytes);
-        oos.writeObject(expectedRules);
-        oos.close();
-
-        final ObjectInputStream iis = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()));
-        RobotRules actualRules = (RobotRules) iis.readObject();
-
-        assertTrue(expectedRules.equals(actualRules));
-    }
 
     @Test
     public void testIsAllowed() throws MalformedURLException, URISyntaxException {
