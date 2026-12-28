@@ -1381,7 +1381,7 @@ public class RobotRulesParserTest {
 
     @Test
     void testOverrideUserAgentMatcher() {
-        BaseRobotsParser myRobotsParser = new RobotRulesParser() {
+        RobotRulesParser myRobotsParser = new RobotRulesParser() {
             @Override
             protected boolean userAgentProductTokenPartialMatch(String userAgent, Collection<String> targetTokens) {
                 return userAgent.toLowerCase(Locale.ROOT).contains("go!zilla");

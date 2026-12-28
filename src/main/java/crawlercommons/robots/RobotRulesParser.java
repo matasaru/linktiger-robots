@@ -44,7 +44,7 @@ import crawlercommons.utils.URLUtils;
  * extensions.
  * 
  * <p>
- * This implementation of {@link BaseRobotsParser} retrieves a set of
+ * This implementation retrieves a set of
  * {@link RobotRules rules} for an agent with the given name from the
  * <code>robots.txt</code> file of a given domain. The implementation follows
  * <a href="https://www.rfc-editor.org/rfc/rfc9309.html#name-access-method">RFC
@@ -129,8 +129,7 @@ import crawlercommons.utils.URLUtils;
  * 9309, section 2.3.1.2</a>.
  * </p>
  */
-@SuppressWarnings("serial")
-public class RobotRulesParser extends BaseRobotsParser {
+public class RobotRulesParser {
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotRulesParser.class);
 
     private enum RobotDirective {
@@ -588,7 +587,8 @@ public class RobotRulesParser extends BaseRobotsParser {
     }
 
     /**
-     * {@inheritDoc}
+     * The fetch of robots.txt failed, so return rules appropriate for the given
+     * HTTP status code.
      * 
      * <p>
      * Set rules for response status codes following <a href=
@@ -603,8 +603,11 @@ public class RobotRulesParser extends BaseRobotsParser {
      * visits on the server are deferred (see
      * {@link RobotRules#setDeferVisits(boolean)})</li>
      * </ul>
+     * 
+     * @param httpStatusCode
+     *            a failure status code (NOT 2xx)
+     * @return robot rules
      */
-    @Override
     public RobotRules failedFetch(int httpStatusCode) {
         RobotRules result;
 
@@ -630,8 +633,25 @@ public class RobotRulesParser extends BaseRobotsParser {
     }
 
     /**
-     * {@inheritDoc}
-     * 
+     * Parse the robots.txt file in <i>content</i>, and return rules appropriate
+     * for processing paths by <i>userAgent</i>. Note that multiple agent names
+     * may be provided as comma-separated values. How agent names are matched
+     * against user-agent lines in the robots.txt depends on the implementing
+     * class.
+     *
+     * Also note that names are lower-cased before comparison, and that any
+     * robot name you pass shouldn't contain commas or spaces; if the name has
+     * spaces, it will be split into multiple names, each of which will be
+     * compared against agent names in the robots.txt file. If the
+     * implementation performs prefix matching, an agent name is considered a
+     * match if it's a prefix match on the provided robot name. For example, if
+     * you pass in "Mozilla Crawlerbot-super 1.0", this would match
+     * "crawlerbot" as the agent name, because of splitting on spaces,
+     * lower-casing, and the prefix match rule. Note that
+     * {@link RobotRulesParser} performs prefix matching only if exact
+     * user-agent matching is disabled, see
+     * {@link RobotRulesParser#setExactUserAgentMatching(boolean)}.
+     *
      * <p>
      * The robot names are split at commas and whitespace (see
      * {@link #splitRobotNames(String)}). How the resulting names are matched
@@ -640,9 +660,29 @@ public class RobotRulesParser extends BaseRobotsParser {
      * default, prefix matching on words is only applied if exact matching is
      * disabled.
      * </p>
+     * 
+     * @deprecated since 1.4 - replaced by {@link parseContent(String, byte[],
+     *             String, Collection)}. Passing a collection of robot names
+     *             gives users more control how user-agent and robot names are
+     *             matched. Passing a list of names is also more efficient as it
+     *             does not require to split the robot name string again and
+     *             again on every robots.txt file to be parsed.
+     *
+     * @param url
+     *            URL that robots.txt content was fetched from. A complete and
+     *            valid URL (e.g., https://example.com/robots.txt) is expected.
+     *            Used to resolve relative sitemap URLs and for
+     *            logging/reporting purposes.
+     * @param content
+     *            raw bytes from the site's robots.txt file
+     * @param contentType
+     *            HTTP response header (mime-type)
+     * @param robotNames
+     *            name(s) of crawler, to be used when processing file contents
+     *            (just the name portion, w/o version or other details)
+     * @return robot rules.
      */
     @Deprecated
-    @Override
     public RobotRules parseContent(String url, byte[] content, String contentType, String robotNames) {
         return parseRobotsTxt(url, content, contentType, new LinkedHashSet<>(Arrays.asList(splitRobotNames(robotNames))));
     }
@@ -713,11 +753,14 @@ public class RobotRulesParser extends BaseRobotsParser {
      * </p>
      * 
      * @param url
-     *            {@inheritDoc}
+     *            URL that robots.txt content was fetched from. A complete and
+     *            valid URL (e.g., https://example.com/robots.txt) is expected.
+     *            Used to resolve relative sitemap URLs and for
+     *            logging/reporting purposes.
      * @param content
-     *            {@inheritDoc}
+     *            raw bytes from the site's robots.txt file
      * @param contentType
-     *            {@inheritDoc}
+     *            content type (MIME type) from HTTP response header
      * @param robotNames
      *            crawler (user-agent) name(s), used to select rules from the
      *            robots.txt file by matching the names against the user-agent
@@ -736,7 +779,6 @@ public class RobotRulesParser extends BaseRobotsParser {
      *             user-agent matching is configured
      *             ({@link #setExactUserAgentMatching(boolean)})
      */
-    @Override
     public RobotRules parseContent(String url, byte[] content, String contentType, Collection<String> robotNames) {
         if (isExactUserAgentMatching()) {
             for (String robotName : robotNames) {
