@@ -52,7 +52,7 @@ import crawlercommons.utils.BasicURLNormalizer;
  */
 public class RobotRules {
 
-    public enum RobotRulesMode {
+    public enum Mode {
         ALLOW_ALL, ALLOW_NONE, ALLOW_SOME
     }
 
@@ -89,7 +89,7 @@ public class RobotRules {
     static final long UNSET_CRAWL_DELAY = Long.MIN_VALUE;
 
     private ArrayList<Rule> _rules;
-    private final RobotRulesMode _mode;
+    private final Mode _mode;
     private long _crawlDelay = UNSET_CRAWL_DELAY;
     private boolean _deferVisits = false;
     private boolean _matchedWildcard = false;
@@ -97,10 +97,10 @@ public class RobotRules {
 
 
     public RobotRules() {
-        this(RobotRulesMode.ALLOW_SOME);
+        this(Mode.ALLOW_SOME);
     }
 
-    public RobotRules(RobotRulesMode mode) {
+    public RobotRules(Mode mode) {
         _mode = mode;
         _rules = new ArrayList<>();
     }
@@ -216,9 +216,9 @@ public class RobotRules {
      * @return true if the URL is allowed
      */
     public boolean isAllowed(String url) {
-        if (_mode == RobotRulesMode.ALLOW_NONE) {
+        if (_mode == Mode.ALLOW_NONE) {
             return false;
-        } else if (_mode == RobotRulesMode.ALLOW_ALL) {
+        } else if (_mode == Mode.ALLOW_ALL) {
             return true;
         }
         return isAllowedPath(getPath(url));
@@ -447,28 +447,28 @@ public class RobotRules {
      * Is our ruleset set up to allow all access?
      * 
      * <p>
-     * Note: This is decided only based on the {@link RobotRulesMode} without
+     * Note: This is decided only based on the {@link Mode} without
      * inspecting the set of allow/disallow rules.
      * </p>
      * 
      * @return true if all URLs are allowed.
      */
     public boolean isAllowAll() {
-        return _mode == RobotRulesMode.ALLOW_ALL;
+        return _mode == Mode.ALLOW_ALL;
     }
 
     /**
      * Is our ruleset set up to disallow all access?
      * 
      * <p>
-     * Note: This is decided only based on the {@link RobotRulesMode} without
+     * Note: This is decided only based on the {@link Mode} without
      * inspecting the set of allow/disallow rules.
      * </p>
      * 
      * @return true if no URLs are allowed.
      */
     public boolean isAllowNone() {
-        return _mode == RobotRulesMode.ALLOW_NONE;
+        return _mode == Mode.ALLOW_NONE;
     }
 
     @Override

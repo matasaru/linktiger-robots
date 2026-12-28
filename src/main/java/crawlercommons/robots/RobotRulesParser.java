@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import crawlercommons.robots.RobotRules.RobotRulesMode;
+import crawlercommons.robots.RobotRules.Mode;
 import crawlercommons.utils.URLUtils;
 
 /**
@@ -616,16 +616,16 @@ public class RobotRulesParser {
         } else if ((httpStatusCode >= 300) && (httpStatusCode < 400)) {
             // Should only happen if we're getting endless redirects (more than
             // our follow limit), so treat it as a temporary failure.
-            result = new RobotRules(RobotRulesMode.ALLOW_NONE);
+            result = new RobotRules(Mode.ALLOW_NONE);
             result.setDeferVisits(true);
         } else if ((httpStatusCode >= 400) && (httpStatusCode < 500)) {
             // Some sites return 410 (gone) instead of 404 (not found), so treat
             // as the same. Actually treat all (including forbidden) as "no
             // robots.txt", as that's what Google and other search engines do.
-            result = new RobotRules(RobotRulesMode.ALLOW_ALL);
+            result = new RobotRules(Mode.ALLOW_ALL);
         } else {
             // Treat all other status codes as a temporary failure.
-            result = new RobotRules(RobotRulesMode.ALLOW_NONE);
+            result = new RobotRules(Mode.ALLOW_NONE);
             result.setDeferVisits(true);
         }
 
@@ -800,7 +800,7 @@ public class RobotRulesParser {
 
         // If there's nothing there, treat it like we have no restrictions.
         if ((content == null) || (content.length == 0)) {
-            return new RobotRules(RobotRulesMode.ALLOW_ALL);
+            return new RobotRules(Mode.ALLOW_ALL);
         }
 
         int bytesLen = content.length;
@@ -851,7 +851,7 @@ public class RobotRulesParser {
         if (isHtmlType || SIMPLE_HTML_PATTERN.matcher(contentAsStr).find()) {
             if (!USER_AGENT_PATTERN.matcher(contentAsStr).find()) {
                 LOGGER.trace("Found non-robots.txt HTML file: {}", url);
-                return new RobotRules(RobotRulesMode.ALLOW_ALL);
+                return new RobotRules(Mode.ALLOW_ALL);
             } else {
                 // We'll try to strip out HTML tags below.
                 if (isHtmlType) {
@@ -939,7 +939,7 @@ public class RobotRulesParser {
             // Some evil sites use a value like 3600 (seconds) for the crawl
             // delay, which would cause lots of problems for us.
             LOGGER.debug("Crawl delay exceeds max value - so disallowing all URLs: {}", url);
-            return new RobotRules(RobotRulesMode.ALLOW_NONE);
+            return new RobotRules(Mode.ALLOW_NONE);
         } else {
             result.sortRules();
             return result;

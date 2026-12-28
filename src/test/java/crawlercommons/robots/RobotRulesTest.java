@@ -21,7 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import crawlercommons.utils.BasicURLNormalizer;
-import crawlercommons.robots.RobotRules.RobotRulesMode;
+import crawlercommons.robots.RobotRules.Mode;
 
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -52,10 +52,10 @@ public class RobotRulesTest {
         assertTrue(rules.isAllowed(url5));
         assertFalse(rules.isAllowed(url6));
         // test rules mode "allow all" or "allow none"
-        rules = new RobotRules(RobotRulesMode.ALLOW_ALL);
+        rules = new RobotRules(Mode.ALLOW_ALL);
         assertTrue(rules.isAllowAll());
         assertTrue(rules.isAllowed(url4));
-        rules = new RobotRules(RobotRulesMode.ALLOW_NONE);
+        rules = new RobotRules(Mode.ALLOW_NONE);
         assertTrue(rules.isAllowNone());
         assertFalse(rules.isAllowed(url1));
     }
