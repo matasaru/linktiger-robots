@@ -35,7 +35,7 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
 
-public class SimpleRobotRulesParserTest {
+public class RobotRulesParserTest {
     private static final String LF = "\n";
     private static final String CR = "\r";
     private static final String CRLF = "\r\n";
@@ -54,7 +54,7 @@ public class SimpleRobotRulesParserTest {
     }
 
     private static BaseRobotRules createRobotRules(String crawlerName, byte[] contentBytes, boolean exactUserAgentMatching) {
-        SimpleRobotRulesParser robotParser = new SimpleRobotRulesParser();
+        RobotRulesParser robotParser = new RobotRulesParser();
         robotParser.setExactUserAgentMatching(exactUserAgentMatching);
         return robotParser.parseContent(FAKE_ROBOTS_URL, contentBytes, "text/plain", crawlerName);
     }
@@ -72,7 +72,7 @@ public class SimpleRobotRulesParserTest {
     }
 
     public static BaseRobotRules createRobotRules(Collection<String> crawlerNames, byte[] contentBytes, boolean exactUserAgentMatching) {
-        SimpleRobotRulesParser robotParser = new SimpleRobotRulesParser();
+        RobotRulesParser robotParser = new RobotRulesParser();
         robotParser.setExactUserAgentMatching(exactUserAgentMatching);
         return robotParser.parseContent(FAKE_ROBOTS_URL, contentBytes, "text/plain", crawlerNames);
     }
@@ -623,7 +623,7 @@ public class SimpleRobotRulesParserTest {
         rules = createRobotRules("Agent1", nutchRobotsTxt);
         assertEquals(isAllowed, rules.isAllowed(urlStr));
 
-        // Note that SimpleRobotRulesParser now merges all matching user agent
+        // Note that RobotRulesParser now merges all matching user agent
         // rules.
         rules = createRobotRules("Agent5,Agent2,Agent1,Agent3,*", nutchRobotsTxt, false);
         assertEquals(isMergeAllowed, rules.isAllowed(urlStr));
@@ -951,7 +951,7 @@ public class SimpleRobotRulesParserTest {
     void testStatusCodeCreation() {
         BaseRobotRules rules;
 
-        SimpleRobotRulesParser robotParser = new SimpleRobotRulesParser();
+        RobotRulesParser robotParser = new RobotRulesParser();
         rules = robotParser.failedFetch(HttpURLConnection.HTTP_UNAVAILABLE);
         assertTrue(rules.isDeferVisits());
         assertFalse(rules.isAllowed("http://www.domain.com/index.html"));
@@ -1165,7 +1165,7 @@ public class SimpleRobotRulesParserTest {
 
         final String simpleRobotsTxt = "Sitemap: https://www.example.com/sitemap.xml";
 
-        SimpleRobotRulesParser robotParser = new SimpleRobotRulesParser();
+        RobotRulesParser robotParser = new RobotRulesParser();
         BaseRobotRules rules = robotParser.parseContent("example.com", simpleRobotsTxt.getBytes(UTF_8), "text/plain", "a");
 
         assertEquals(1, rules.getSitemaps().size());
@@ -1297,7 +1297,7 @@ public class SimpleRobotRulesParserTest {
 
     /**
      * The deprecated parseContent(..., String robotNames) follows
-     * {@link SimpleRobotRulesParser#setExactUserAgentMatching(boolean)}, see
+     * {@link RobotRulesParser#setExactUserAgentMatching(boolean)}, see
      * #625
      */
     @Test
@@ -1308,7 +1308,7 @@ public class SimpleRobotRulesParserTest {
         String robotName = "Mozilla Crawlerbot-super 1.0";
 
         // default: exact matching, "crawlerbot" does not match
-        SimpleRobotRulesParser robotParser = new SimpleRobotRulesParser();
+        RobotRulesParser robotParser = new RobotRulesParser();
         BaseRobotRules rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotsTxt.getBytes(UTF_8), "text/plain", robotName);
         assertTrue(rules.isAllowed("http://www.fict.com/"));
 
@@ -1381,7 +1381,7 @@ public class SimpleRobotRulesParserTest {
 
     @Test
     void testOverrideUserAgentMatcher() {
-        BaseRobotsParser myRobotsParser = new SimpleRobotRulesParser() {
+        BaseRobotsParser myRobotsParser = new RobotRulesParser() {
             @Override
             protected boolean userAgentProductTokenPartialMatch(String userAgent, Collection<String> targetTokens) {
                 return userAgent.toLowerCase(Locale.ROOT).contains("go!zilla");
@@ -1490,7 +1490,7 @@ public class SimpleRobotRulesParserTest {
         assertThrows(IllegalArgumentException.class, () -> createRobotRules(Set.of("FOOBOT"), robotstxt, true));
         assertThrows(IllegalArgumentException.class, () -> createRobotRules(Set.of("*"), robotstxt, true));
 
-        Collection<String> robotNames = SimpleRobotRulesParser.sanitizeRobotNames(Set.of("FOOBOT", "*"));
+        Collection<String> robotNames = RobotRulesParser.sanitizeRobotNames(Set.of("FOOBOT", "*"));
         BaseRobotRules rules = createRobotRules(robotNames, robotstxt, true);
         assertEquals(3, ((RobotRules) rules).getRobotRules().size());
         assertTrue(rules.isAllowed("https://example.org/example/page.html"));
@@ -1526,7 +1526,7 @@ public class SimpleRobotRulesParserTest {
     void testCrawlDelayGroupMerging() throws Exception {
         byte[] robotstxt = readFile("/robots/crawl-delay-group-merging.txt");
 
-        SimpleRobotRulesParser robotParser = new SimpleRobotRulesParser();
+        RobotRulesParser robotParser = new RobotRulesParser();
 
         RobotRules rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, "text/plain", Set.of("mybot"));
         assertEquals(10000, rules.getCrawlDelay());
@@ -1551,13 +1551,13 @@ public class SimpleRobotRulesParserTest {
     void testGetNumWarningsBeforeParse() {
         // getNumWarnings() must not throw a NullPointerException when called on
         // a thread that has not yet parsed any robots.txt file.
-        SimpleRobotRulesParser robotParser = new SimpleRobotRulesParser();
+        RobotRulesParser robotParser = new RobotRulesParser();
         assertEquals(0, robotParser.getNumWarnings());
     }
 
     private byte[] readFile(String filename) throws Exception {
         byte[] bigBuffer = new byte[100000];
-        InputStream is = SimpleRobotRulesParserTest.class.getResourceAsStream(filename);
+        InputStream is = RobotRulesParserTest.class.getResourceAsStream(filename);
         int len = is.read(bigBuffer);
         return Arrays.copyOf(bigBuffer, len);
     }

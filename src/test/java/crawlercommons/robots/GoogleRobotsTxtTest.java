@@ -41,12 +41,12 @@ public class GoogleRobotsTxtTest {
     boolean isUserAgentAllowed(String robotstxt, String userAgent, String url) {
         Collection<String> agentNames = new ArrayList<>();
         agentNames.add(userAgent.toLowerCase(Locale.ROOT));
-        BaseRobotRules rules = SimpleRobotRulesParserTest.createRobotRules(agentNames, robotstxt, true);
+        BaseRobotRules rules = RobotRulesParserTest.createRobotRules(agentNames, robotstxt, true);
         return rules.isAllowed(url);
     }
 
     boolean isValidUserAgentToObey(String userAgent) {
-        return SimpleRobotRulesParser.isValidUserAgentToObey(userAgent);
+        return RobotRulesParser.isValidUserAgentToObey(userAgent);
     }
 
     /** Google-specific: system test. */
@@ -581,7 +581,7 @@ public class GoogleRobotsTxtTest {
          * EXPECT_FALSE(IsUserAgentAllowed(robotstxt, "Foo Bar", url))
          * 
          * Note: The expected test result was changed because
-         * SimpleRobotRulesParser behaves differently and would even match the
+         * RobotRulesParser behaves differently and would even match the
          * full (but invalid) user-agent product token "Foo Bar". It would also
          * match "Foo" alone (see above or original line 246).
          */
@@ -878,7 +878,7 @@ public class GoogleRobotsTxtTest {
          * %-encoded.
          * 
          * Note: The expected test results were changed. Actually, it's an
-         * improvement if SimpleRobotRulesParser can handle Unicode characters
+         * improvement if RobotRulesParser can handle Unicode characters
          * in the URL which are not percent-encoded.
          */
         // assertFalse(isUserAgentAllowed(robotstxt, "FooBot",
@@ -904,7 +904,7 @@ public class GoogleRobotsTxtTest {
          * "http://foo.bar/foo/bar/ツ"))
          * 
          * Note: The expected test results were changed. Actually, it's an
-         * improvement if SimpleRobotRulesParser can handle Unicode characters
+         * improvement if RobotRulesParser can handle Unicode characters
          * in the URL which are not percent-encoded.
          */
         // assertFalse(isUserAgentAllowed(robotstxt, "FooBot",
@@ -922,7 +922,7 @@ public class GoogleRobotsTxtTest {
          * simple string matching, it should not be relied on.
          * 
          * Note: The expected test results were changed. Actually, it's an
-         * improvement if SimpleRobotRulesParser handles percent-encoded
+         * improvement if RobotRulesParser handles percent-encoded
          * characters without special meaning equivalently.
          */
         robotstxt = "User-agent: FooBot\n" //
@@ -1143,7 +1143,7 @@ public class GoogleRobotsTxtTest {
          * Matches cut off disallow rule.
          * 
          * Note: The expected test results were changed because
-         * SimpleRobotRulesParser behaves differently and does not cut off the
+         * RobotRulesParser behaves differently and does not cut off the
          * overlong line.
          */
         String url = new StringBuilder().append("http://foo.bar").append(longline).append("/fux").toString();
@@ -1205,7 +1205,7 @@ public class GoogleRobotsTxtTest {
          * Matches cut off allow rule.
          * 
          * Note: The expected test results were changed because
-         * SimpleRobotRulesParser behaves differently and does not cut off the
+         * RobotRulesParser behaves differently and does not cut off the
          * overlong line.
          */
         url = new StringBuilder().append("http://foo.bar").append(longlineB).append("/fux").toString();
@@ -1753,7 +1753,7 @@ public class GoogleRobotsTxtTest {
          * EXPECT_EQ(sitemap_loc, report.sitemap());
          */
         String robotstxtSitemap = robotstxt + "Sitemap: " + sitemap_loc + "\n";
-        BaseRobotRules rules = SimpleRobotRulesParserTest.createRobotRules("*", robotstxtSitemap, true);
+        BaseRobotRules rules = RobotRulesParserTest.createRobotRules("*", robotstxtSitemap, true);
         List<String> sitemaps = rules.getSitemaps();
         assertNotNull(sitemaps);
         assertEquals(1, sitemaps.size());
@@ -1767,7 +1767,7 @@ public class GoogleRobotsTxtTest {
          * A sitemap line may appear anywhere in the file.
          */
         robotstxtSitemap = "Sitemap: " + sitemap_loc + "\n" + robotstxt;
-        rules = SimpleRobotRulesParserTest.createRobotRules("*", robotstxtSitemap, true);
+        rules = RobotRulesParserTest.createRobotRules("*", robotstxtSitemap, true);
         sitemaps = rules.getSitemaps();
         assertNotNull(sitemaps);
         assertEquals(1, sitemaps.size());

@@ -81,7 +81,7 @@ import crawlercommons.utils.URLUtils;
  * </p>
  * 
  * <p>
- * {@link SimpleRobotRulesParser} allows to pass multiple agent names as a
+ * {@link RobotRulesParser} allows to pass multiple agent names as a
  * collection. All rule groups matching any of the agent names are followed and
  * merged into one set of rules. The order of the agent names in the collection
  * does not affect the selection of rules.
@@ -106,7 +106,7 @@ import crawlercommons.utils.URLUtils;
  * is prohibited. The default maximum value is defined with
  * {@link #DEFAULT_MAX_CRAWL_DELAY}={@value #DEFAULT_MAX_CRAWL_DELAY}
  * milliseconds. The default value can be changed using the constructor
- * ({@link #SimpleRobotRulesParser(long, int)} or via
+ * ({@link #RobotRulesParser(long, int)} or via
  * {@link #setMaxCrawlDelay(long)}.
  * </p>
  * 
@@ -130,8 +130,8 @@ import crawlercommons.utils.URLUtils;
  * </p>
  */
 @SuppressWarnings("serial")
-public class SimpleRobotRulesParser extends BaseRobotsParser {
-    private static final Logger LOGGER = LoggerFactory.getLogger(SimpleRobotRulesParser.class);
+public class RobotRulesParser extends BaseRobotsParser {
+    private static final Logger LOGGER = LoggerFactory.getLogger(RobotRulesParser.class);
 
     private enum RobotDirective {
         USER_AGENT,
@@ -558,7 +558,7 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
     private long _maxCrawlDelay;
     private boolean _exactUserAgentMatching;
 
-    public SimpleRobotRulesParser() {
+    public RobotRulesParser() {
         this(DEFAULT_MAX_CRAWL_DELAY, DEFAULT_MAX_WARNINGS);
     }
 
@@ -568,7 +568,7 @@ public class SimpleRobotRulesParser extends BaseRobotsParser {
      * @param maxWarnings
      *            see {@link #setMaxWarnings(int)}
      */
-    public SimpleRobotRulesParser(long maxCrawlDelay, int maxWarnings) {
+    public RobotRulesParser(long maxCrawlDelay, int maxWarnings) {
         this._maxCrawlDelay = maxCrawlDelay;
         this._maxWarnings = maxWarnings;
         this._exactUserAgentMatching = true;

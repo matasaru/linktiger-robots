@@ -39,9 +39,9 @@ public abstract class BaseRobotsParser implements Serializable {
      * you pass in "Mozilla Crawlerbot-super 1.0", this would match
      * "crawlerbot" as the agent name, because of splitting on spaces,
      * lower-casing, and the prefix match rule. Note that
-     * {@link SimpleRobotRulesParser} performs prefix matching only if exact
+     * {@link RobotRulesParser} performs prefix matching only if exact
      * user-agent matching is disabled, see
-     * {@link SimpleRobotRulesParser#setExactUserAgentMatching(boolean)}.
+     * {@link RobotRulesParser#setExactUserAgentMatching(boolean)}.
      * 
      * @deprecated since 1.4 - replaced by {@link parseContent(String, byte[],
      *             String, Collection)}. Passing a collection of robot names
