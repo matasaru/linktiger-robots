@@ -948,39 +948,6 @@ public class RobotRulesParserTest {
     }
 
     @Test
-    void testStatusCodeCreation() {
-        RobotRules rules;
-
-        RobotRulesParser robotParser = new RobotRulesParser();
-        rules = robotParser.failedFetch(HttpURLConnection.HTTP_UNAVAILABLE);
-        assertTrue(rules.isDeferVisits());
-        assertFalse(rules.isAllowed("http://www.domain.com/index.html"));
-
-        rules = robotParser.failedFetch(HttpURLConnection.HTTP_MOVED_PERM);
-        assertTrue(rules.isDeferVisits());
-        assertFalse(rules.isAllowed("http://www.domain.com/index.html"));
-
-        // All 4xx status codes should result in open access (ala Google)
-        // SC_FORBIDDEN
-        // SC_NOT_FOUND
-        // SC_GONE
-        for (int status = 400; status < 420; status++) {
-            rules = robotParser.failedFetch(status);
-            assertFalse(rules.isDeferVisits());
-            assertTrue(rules.isAllowed("http://www.domain.com/index.html"));
-        }
-
-        // Calling failedFetch with a good status code should trigger an
-        // exception.
-        try {
-            robotParser.failedFetch(HttpURLConnection.HTTP_OK);
-            fail("Should have thrown an exception");
-        } catch (Exception e) {
-            // valid
-        }
-    }
-
-    @Test
     void testCrawlDelay() {
         final String delayRules1RobotsTxt = "User-agent: bixo" + CR //
                         + "Crawl-delay: 10" + CR //

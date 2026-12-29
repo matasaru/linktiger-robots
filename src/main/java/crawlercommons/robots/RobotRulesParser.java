@@ -109,25 +109,6 @@ import crawlercommons.utils.URLUtils;
  * ({@link #RobotRulesParser(long, int)} or via
  * {@link #setMaxCrawlDelay(long)}.
  * </p>
- * 
- * <p>
- * The second task of this class is to generate a set of rules if the fetching
- * of the <code>robots.txt</code> file fails. The {@link #failedFetch(int)}
- * method returns a predefined set of rules based on the given error code. If
- * the status code is indicating a client error (status code = 4xx) we can
- * assume that the <code>robots.txt</code> file is not there and crawling of all
- * resources is allowed. If the status code equals a different error code (3xx
- * or 5xx) the parser assumes a temporary error and a set of rules prohibiting
- * any crawling is returned.
- * </p>
- * 
- * <p>
- * Note that fetching of the robots.txt file is outside the scope of this class.
- * It must be implemented in the calling code, including the following of
- * &quot;at least five consecutive redirects&quot; as required by
- * <a href="https://www.rfc-editor.org/rfc/rfc9309.html#name-redirects">RFC
- * 9309, section 2.3.1.2</a>.
- * </p>
  */
 public class RobotRulesParser {
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotRulesParser.class);
@@ -584,52 +565,6 @@ public class RobotRulesParser {
      */
     protected static boolean isValidUserAgentToObey(String userAgent) {
         return userAgent != null && USER_AGENT_PRODUCT_TOKEN_MATCHER.matcher(userAgent).matches();
-    }
-
-    /**
-     * The fetch of robots.txt failed, so return rules appropriate for the given
-     * HTTP status code.
-     * 
-     * <p>
-     * Set rules for response status codes following <a href=
-     * "https://www.rfc-editor.org/rfc/rfc9309.html#name-access-results">RFC
-     * 9309, section 2.3.1</a></p>:
-     * <ul>
-     * <li>Success (HTTP 200-299): throws {@link IllegalStateException} because
-     * the response content needs to be parsed</li>
-     * <li>"Unavailable" Status (HTTP 400-499): allow all</li>
-     * <li>"Unreachable" Status (HTTP 500-599): disallow all</li>
-     * <li>every other HTTP status code is treated as "allow all", but further
-     * visits on the server are deferred (see
-     * {@link RobotRules#setDeferVisits(boolean)})</li>
-     * </ul>
-     * 
-     * @param httpStatusCode
-     *            a failure status code (NOT 2xx)
-     * @return robot rules
-     */
-    public RobotRules failedFetch(int httpStatusCode) {
-        RobotRules result;
-
-        if ((httpStatusCode >= 200) && (httpStatusCode < 300)) {
-            throw new IllegalStateException("Can't use status code constructor with 2xx response");
-        } else if ((httpStatusCode >= 300) && (httpStatusCode < 400)) {
-            // Should only happen if we're getting endless redirects (more than
-            // our follow limit), so treat it as a temporary failure.
-            result = new RobotRules(Mode.ALLOW_NONE);
-            result.setDeferVisits(true);
-        } else if ((httpStatusCode >= 400) && (httpStatusCode < 500)) {
-            // Some sites return 410 (gone) instead of 404 (not found), so treat
-            // as the same. Actually treat all (including forbidden) as "no
-            // robots.txt", as that's what Google and other search engines do.
-            result = new RobotRules(Mode.ALLOW_ALL);
-        } else {
-            // Treat all other status codes as a temporary failure.
-            result = new RobotRules(Mode.ALLOW_NONE);
-            result.setDeferVisits(true);
-        }
-
-        return result;
     }
 
     /**
