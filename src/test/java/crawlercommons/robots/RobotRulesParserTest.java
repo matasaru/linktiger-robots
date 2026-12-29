@@ -752,7 +752,6 @@ public class RobotRulesParserTest {
 
         RobotRules rules = createRobotRules("anybot", htmlFile.getBytes(US_ASCII));
         assertTrue(rules.isAllowed("http://www.domain.com/"));
-        assertFalse(rules.isDeferVisits());
     }
 
     @Test

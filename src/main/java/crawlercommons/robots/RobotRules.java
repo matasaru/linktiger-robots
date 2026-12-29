@@ -91,7 +91,6 @@ public class RobotRules {
     private ArrayList<Rule> _rules;
     private final Mode _mode;
     private long _crawlDelay = UNSET_CRAWL_DELAY;
-    private boolean _deferVisits = false;
     private boolean _matchedWildcard = false;
     private final LinkedHashSet<String> _sitemaps = new LinkedHashSet<>();    
 
@@ -150,21 +149,6 @@ public class RobotRules {
      */
     public void setCrawlDelay(long crawlDelay) {
         _crawlDelay = crawlDelay;
-    }
-
-    /**
-     * @return whether to defer visits to the server
-     */
-    public boolean isDeferVisits() {
-        return _deferVisits;
-    }
-
-    /**
-     * Indicate to defer visits to the server, e.g. to wait until the robots.txt
-     * becomes available.
-     */
-    public void setDeferVisits(boolean deferVisits) {
-        _deferVisits = deferVisits;
     }
 
     /**
