@@ -593,26 +593,8 @@ public class RobotRulesParser {
      *            wildcard user-agent name should not be contained in
      *            <i>robotNames</i>.
      * @return robot rules.
-     * @throws IllegalArgumentException
-     *             if the parameter {@code robotNames} contains the wildcard
-     *             user-agent or a user-agent token not in lower-case and exact
-     *             user-agent matching is configured
-     *             ({@link #setExactUserAgentMatching(boolean)})
      */
     public RobotRules parseContent(String url, byte[] content, Collection<String> robotNames) {
-        if (isExactUserAgentMatching()) {
-            for (String robotName : robotNames) {
-                if (!isValidUserAgentToObey(robotName)) {
-                    LOGGER.warn("User-agent product token sanitization: '{}' is not a valid user-agent token following RFC 9309", robotName);
-                }
-                if (robotName.chars().anyMatch(c -> c >= 'A' && c <= 'Z')) {
-                    throw new IllegalArgumentException("Parameter 'robotNames': user-agent tokens must be lower-case");
-                }
-                if (robotName.equals("*")) {
-                    throw new IllegalArgumentException("Parameter 'robotNames': the wildcard user-agent ('*') should not be included");
-                }
-            }
-        }
         return parseRobotsTxt(url, content, robotNames);
     }
 
