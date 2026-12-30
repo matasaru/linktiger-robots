@@ -61,7 +61,7 @@ import crawlercommons.utils.URLUtils;
  * <p>
  * The class fulfills two tasks. The first one is the parsing of the
  * <code>robots.txt</code> file, done in
- * {@link #parseContent(String, byte[], String, Collection)}. During the parsing
+ * {@link #parseContent(String, byte[], Collection)}. During the parsing
  * process the parser searches for the provided agent name(s). If the parser
  * finds a matching name, the set of rules for this name is parsed and added to
  * the list of rules returned later. If another group of rules is matched in the
@@ -464,9 +464,6 @@ public class RobotRulesParser {
         return null;
     }
 
-    private static final Pattern SIMPLE_HTML_PATTERN = Pattern.compile("(?is)<(html|head|body)\\s*>");
-    private static final Pattern USER_AGENT_PATTERN = Pattern.compile("(?i)user-agent:");
-
     /**
      * Pattern to match a valid user-agent product tokens as defined in
      * <a href="https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.1">RFC
@@ -522,8 +519,7 @@ public class RobotRulesParser {
      * disabled.
      * </p>
      * 
-     * @deprecated since 1.4 - replaced by {@link parseContent(String, byte[],
-     *             String, Collection)}. Passing a collection of robot names
+     * @deprecated since 1.4 - replaced by {@link #parseContent(String, byte[], Collection)}. Passing a collection of robot names
      *             gives users more control how user-agent and robot names are
      *             matched. Passing a list of names is also more efficient as it
      *             does not require to split the robot name string again and
@@ -536,16 +532,14 @@ public class RobotRulesParser {
      *            logging/reporting purposes.
      * @param content
      *            raw bytes from the site's robots.txt file
-     * @param contentType
-     *            HTTP response header (mime-type)
      * @param robotNames
      *            name(s) of crawler, to be used when processing file contents
      *            (just the name portion, w/o version or other details)
      * @return robot rules.
      */
     @Deprecated
-    public RobotRules parseContent(String url, byte[] content, String contentType, String robotNames) {
-        return parseRobotsTxt(url, content, contentType, new LinkedHashSet<>(Arrays.asList(splitRobotNames(robotNames))));
+    public RobotRules parseContent(String url, byte[] content, String robotNames) {
+        return parseRobotsTxt(url, content, new LinkedHashSet<>(Arrays.asList(splitRobotNames(robotNames))));
     }
 
     /**
@@ -568,7 +562,7 @@ public class RobotRulesParser {
     /**
      * Sanitize user-agent names for exact user-agent matching according to RFC
      * 9309 (see {@link #setExactUserAgentMatching(boolean)}) to be used in
-     * {@link #parseContent(String, byte[], String, Collection)}.
+     * {@link #parseContent(String, byte[], Collection)}.
      * 
      * @param robotNames
      *            crawler (user-agent) name(s)
@@ -620,8 +614,6 @@ public class RobotRulesParser {
      *            logging/reporting purposes.
      * @param content
      *            raw bytes from the site's robots.txt file
-     * @param contentType
-     *            content type (MIME type) from HTTP response header
      * @param robotNames
      *            crawler (user-agent) name(s), used to select rules from the
      *            robots.txt file by matching the names against the user-agent
@@ -640,7 +632,7 @@ public class RobotRulesParser {
      *             user-agent matching is configured
      *             ({@link #setExactUserAgentMatching(boolean)})
      */
-    public RobotRules parseContent(String url, byte[] content, String contentType, Collection<String> robotNames) {
+    public RobotRules parseContent(String url, byte[] content, Collection<String> robotNames) {
         if (isExactUserAgentMatching()) {
             for (String robotName : robotNames) {
                 if (!isValidUserAgentToObey(robotName)) {
@@ -654,10 +646,10 @@ public class RobotRulesParser {
                 }
             }
         }
-        return parseRobotsTxt(url, content, contentType, robotNames);
+        return parseRobotsTxt(url, content, robotNames);
     }
 
-    private RobotRules parseRobotsTxt(String url, byte[] content, String contentType, Collection<String> robotNames) {
+    private RobotRules parseRobotsTxt(String url, byte[] content, Collection<String> robotNames) {
 
         // If there's nothing there, treat it like we have no restrictions.
         if ((content == null) || (content.length == 0)) {
@@ -700,31 +692,6 @@ public class RobotRulesParser {
         String contentAsStr;
         contentAsStr = new String(content, offset, bytesLen, encoding);
 
-        // Decide if we need to do special HTML processing.
-        boolean isHtmlType = ((contentType != null) && contentType.toLowerCase(Locale.ROOT).startsWith("text/html"));
-
-        /*
-         * If it looks like it contains HTML, but doesn't have a user agent
-         * field, then assume somebody messed up and returned back to us a
-         * random HTML page instead of a robots.txt file.
-         */
-        boolean hasHTML = false;
-        if (isHtmlType || SIMPLE_HTML_PATTERN.matcher(contentAsStr).find()) {
-            if (!USER_AGENT_PATTERN.matcher(contentAsStr).find()) {
-                LOGGER.trace("Found non-robots.txt HTML file: {}", url);
-                return new RobotRules(Mode.ALLOW_ALL);
-            } else {
-                // We'll try to strip out HTML tags below.
-                if (isHtmlType) {
-                    LOGGER.debug("HTML content type returned for robots.txt file: {}", url);
-                } else {
-                    LOGGER.debug("Found HTML in robots.txt file: {}", url);
-                }
-
-                hasHTML = true;
-            }
-        }
-
         // Break on anything that might be used as a line ending. Since
         // tokenizer doesn't return empty tokens, a \r\n sequence still
         // works since it looks like an empty string between the \r and \n.
@@ -733,16 +700,6 @@ public class RobotRulesParser {
 
         while (lineParser.hasMoreTokens()) {
             String line = lineParser.nextToken();
-
-            /*
-             * Get rid of HTML markup, in case some brain-dead webmaster has
-             * created an HTML page for robots.txt. We could do more
-             * sophisticated processing here to better handle bad HTML, but
-             * that's a very tiny percentage of all robots.txt files.
-             */
-            if (hasHTML) {
-                line = line.replaceAll("<[^>]+>", "");
-            }
 
             // trim out comments and whitespace
             int hashPos = line.indexOf("#");
