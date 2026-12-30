@@ -311,23 +311,7 @@ public class RobotRulesParser {
         }
     }
 
-    private static class Token {
-        private Directive _directive;
-        private String _data;
-
-        public Token(Directive directive, String data) {
-            _directive = directive;
-            _data = data;
-        }
-
-        public Directive getDirective() {
-            return _directive;
-        }
-
-        public String getData() {
-            return _data;
-        }
-    }
+    private record Token(Directive directive, String data) {}
 
     private static Map<String, Directive> DIRECTIVE_PREFIX = new HashMap<String, Directive>();
 
@@ -772,7 +756,7 @@ public class RobotRulesParser {
             }
 
             Token token = tokenize(line);
-            switch (token.getDirective()) {
+            switch (token.directive()) {
                 case USER_AGENT:
                 handleUserAgent(parseState, token);
                     break;
@@ -866,7 +850,7 @@ public class RobotRulesParser {
         Collection<String> targetNames = state.getTargetNames();
 
         if (isExactUserAgentMatching()) {
-            String agentName = token.getData().trim().toLowerCase(Locale.ROOT);
+            String agentName = token.data().trim().toLowerCase(Locale.ROOT);
             if (agentName.isEmpty()) {
                 // Ignore empty names
             } else if (agentName.equals("*") && !state.isMatchedRealName()) {
@@ -895,7 +879,7 @@ public class RobotRulesParser {
              * expected match the robots.txt directive "User-agent: mybot"
              * or also "User-agent: my".
              */
-            String agentNameFull = token.getData().trim().toLowerCase(Locale.ROOT);
+            String agentNameFull = token.data().trim().toLowerCase(Locale.ROOT);
             boolean matched = false;
             if (agentNameFull.equals("*") && !state.isMatchedRealName()) {
                 state.setMatchedWildcard(true);
@@ -907,7 +891,7 @@ public class RobotRulesParser {
             } else {
                 String[] agentNames = ROBOT_NAMES_SPLIT.split(agentNameFull);
                 if (agentNames.length > 1) {
-                    LOGGER.debug("Multiple agent names in user-agent line: {}", token.getData());
+                    LOGGER.debug("Multiple agent names in user-agent line: {}", token.data());
                 }
                 for (String agentName : agentNames) {
                     for (String targetName : targetNames) {
@@ -969,7 +953,7 @@ public class RobotRulesParser {
             return;
         }
 
-        String path = normalizePathDirective(token.getData());
+        String path = normalizePathDirective(token.data());
         if (path.length() == 0) {
             /*
              * "Disallow: <nothing>" meant "allow all" in the 1996 REP RFC draft
@@ -1003,7 +987,7 @@ public class RobotRulesParser {
             return;
         }
 
-        String path = normalizePathDirective(token.getData());
+        String path = normalizePathDirective(token.data());
         if (path.length() == 0) {
             /*
              * Allow: <nothing> => allow all.
@@ -1028,7 +1012,7 @@ public class RobotRulesParser {
             return;
         }
 
-        String delayString = token.getData();
+        String delayString = token.data();
         if (delayString.length() > 0) {
             try {
                 // Some sites use values like 0.5 for the delay.
@@ -1058,7 +1042,7 @@ public class RobotRulesParser {
      */
     private void handleSitemap(ParseState state, Token token) {
 
-        String sitemap = token.getData();
+        String sitemap = token.data();
         try {
             URL sitemapUrl = resolveUrl(state, sitemap);
             String hostname = sitemapUrl.getHost();
@@ -1103,9 +1087,9 @@ public class RobotRulesParser {
      *            data for directive
      */
     private void handleHttp(ParseState state, Token token) {
-        String urlFragment = token.getData();
+        String urlFragment = token.data();
         if (urlFragment.contains("sitemap")) {
-            Token fixedToken = new Token(Directive.SITEMAP, "http:" + token.getData());
+            Token fixedToken = new Token(Directive.SITEMAP, "http:" + token.data());
             handleSitemap(state, fixedToken);
         } else {
             LOGGER.info("Found raw non-sitemap URL: http:{}", urlFragment);
