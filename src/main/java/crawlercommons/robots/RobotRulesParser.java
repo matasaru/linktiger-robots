@@ -103,7 +103,7 @@ import crawlercommons.utils.URLUtils;
 public class RobotRulesParser {
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotRulesParser.class);
 
-    private enum RobotDirective {
+    private enum Directive {
         USER_AGENT,
         DISALLOW,
         ALLOW,
@@ -122,12 +122,12 @@ public class RobotRulesParser {
         private boolean _prefix;
         private boolean _special;
 
-        private RobotDirective() {
+        private Directive() {
             _prefix = false;
             _special = false;
         }
 
-        private RobotDirective(boolean isPrefix, boolean isSpecial) {
+        private Directive(boolean isPrefix, boolean isSpecial) {
             _prefix = isPrefix;
             _special = isSpecial;
         }
@@ -311,15 +311,15 @@ public class RobotRulesParser {
     }
 
     private static class RobotToken {
-        private RobotDirective _directive;
+        private Directive _directive;
         private String _data;
 
-        public RobotToken(RobotDirective directive, String data) {
+        public RobotToken(Directive directive, String data) {
             _directive = directive;
             _data = data;
         }
 
-        public RobotDirective getDirective() {
+        public Directive getDirective() {
             return _directive;
         }
 
@@ -328,7 +328,7 @@ public class RobotRulesParser {
         }
     }
 
-    private static Map<String, RobotDirective> DIRECTIVE_PREFIX = new HashMap<String, RobotDirective>();
+    private static Map<String, Directive> DIRECTIVE_PREFIX = new HashMap<String, Directive>();
 
     /**
      * Node of the directive-prefix trie used by {@link #tokenize(String)} to
@@ -339,50 +339,50 @@ public class RobotRulesParser {
      */
     private static final class DirectiveTrieNode {
         private final Map<Character, DirectiveTrieNode> children = new HashMap<>();
-        private RobotDirective directive;
+        private Directive directive;
     }
 
     private static final DirectiveTrieNode DIRECTIVE_TRIE = new DirectiveTrieNode();
 
     static {
-        for (RobotDirective directive : RobotDirective.values()) {
+        for (Directive directive : Directive.values()) {
             if (!directive.isSpecial()) {
                 String prefix = directive.name().toLowerCase(Locale.ROOT).replaceAll("_", "-");
                 DIRECTIVE_PREFIX.put(prefix, directive);
             }
         }
 
-        DIRECTIVE_PREFIX.put("useragent", RobotDirective.USER_AGENT);
-        DIRECTIVE_PREFIX.put("useg-agent", RobotDirective.USER_AGENT);
-        DIRECTIVE_PREFIX.put("ser-agent", RobotDirective.USER_AGENT);
-        DIRECTIVE_PREFIX.put("users-agent", RobotDirective.USER_AGENT);
-        DIRECTIVE_PREFIX.put("user agent", RobotDirective.USER_AGENT);
-        DIRECTIVE_PREFIX.put("user-agnet", RobotDirective.USER_AGENT);
-        DIRECTIVE_PREFIX.put("user-agents", RobotDirective.USER_AGENT);
+        DIRECTIVE_PREFIX.put("useragent", Directive.USER_AGENT);
+        DIRECTIVE_PREFIX.put("useg-agent", Directive.USER_AGENT);
+        DIRECTIVE_PREFIX.put("ser-agent", Directive.USER_AGENT);
+        DIRECTIVE_PREFIX.put("users-agent", Directive.USER_AGENT);
+        DIRECTIVE_PREFIX.put("user agent", Directive.USER_AGENT);
+        DIRECTIVE_PREFIX.put("user-agnet", Directive.USER_AGENT);
+        DIRECTIVE_PREFIX.put("user-agents", Directive.USER_AGENT);
 
-        DIRECTIVE_PREFIX.put("desallow", RobotDirective.DISALLOW);
-        DIRECTIVE_PREFIX.put("dissallow", RobotDirective.DISALLOW);
-        DIRECTIVE_PREFIX.put("dissalow", RobotDirective.DISALLOW);
-        DIRECTIVE_PREFIX.put("disalow", RobotDirective.DISALLOW);
-        DIRECTIVE_PREFIX.put("dssalow", RobotDirective.DISALLOW);
-        DIRECTIVE_PREFIX.put("dsallow", RobotDirective.DISALLOW);
-        DIRECTIVE_PREFIX.put("diasllow", RobotDirective.DISALLOW);
-        DIRECTIVE_PREFIX.put("disallaw", RobotDirective.DISALLOW);
-        DIRECTIVE_PREFIX.put("diallow", RobotDirective.DISALLOW);
-        DIRECTIVE_PREFIX.put("disallows", RobotDirective.DISALLOW);
-        DIRECTIVE_PREFIX.put("disllow", RobotDirective.DISALLOW);
+        DIRECTIVE_PREFIX.put("desallow", Directive.DISALLOW);
+        DIRECTIVE_PREFIX.put("dissallow", Directive.DISALLOW);
+        DIRECTIVE_PREFIX.put("dissalow", Directive.DISALLOW);
+        DIRECTIVE_PREFIX.put("disalow", Directive.DISALLOW);
+        DIRECTIVE_PREFIX.put("dssalow", Directive.DISALLOW);
+        DIRECTIVE_PREFIX.put("dsallow", Directive.DISALLOW);
+        DIRECTIVE_PREFIX.put("diasllow", Directive.DISALLOW);
+        DIRECTIVE_PREFIX.put("disallaw", Directive.DISALLOW);
+        DIRECTIVE_PREFIX.put("diallow", Directive.DISALLOW);
+        DIRECTIVE_PREFIX.put("disallows", Directive.DISALLOW);
+        DIRECTIVE_PREFIX.put("disllow", Directive.DISALLOW);
 
-        DIRECTIVE_PREFIX.put("crawl delay", RobotDirective.CRAWL_DELAY);
-        DIRECTIVE_PREFIX.put("clawl-delay", RobotDirective.CRAWL_DELAY);
-        DIRECTIVE_PREFIX.put("craw-delay", RobotDirective.CRAWL_DELAY);
-        DIRECTIVE_PREFIX.put("crawl-deley", RobotDirective.CRAWL_DELAY);
+        DIRECTIVE_PREFIX.put("crawl delay", Directive.CRAWL_DELAY);
+        DIRECTIVE_PREFIX.put("clawl-delay", Directive.CRAWL_DELAY);
+        DIRECTIVE_PREFIX.put("craw-delay", Directive.CRAWL_DELAY);
+        DIRECTIVE_PREFIX.put("crawl-deley", Directive.CRAWL_DELAY);
 
-        DIRECTIVE_PREFIX.put("sitemaps", RobotDirective.SITEMAP);
+        DIRECTIVE_PREFIX.put("sitemaps", Directive.SITEMAP);
 
-        DIRECTIVE_PREFIX.put("https", RobotDirective.HTTP);
+        DIRECTIVE_PREFIX.put("https", Directive.HTTP);
 
         // Build the lookup trie from the (already lower-cased) directive prefixes.
-        for (Map.Entry<String, RobotDirective> entry : DIRECTIVE_PREFIX.entrySet()) {
+        for (Map.Entry<String, Directive> entry : DIRECTIVE_PREFIX.entrySet()) {
             String prefix = entry.getKey();
             DirectiveTrieNode node = DIRECTIVE_TRIE;
             for (int i = 0; i < prefix.length(); i++) {
@@ -436,9 +436,9 @@ public class RobotRulesParser {
 
         Matcher m = COLON_DIRECTIVE_DELIMITER.matcher(lowerLine);
         if (m.matches()) {
-            return new RobotToken(RobotDirective.UNKNOWN, line);
+            return new RobotToken(Directive.UNKNOWN, line);
         } else {
-            return new RobotToken(RobotDirective.MISSING, line);
+            return new RobotToken(Directive.MISSING, line);
         }
     }
 
@@ -456,7 +456,7 @@ public class RobotRulesParser {
      * @return the parsed token, or {@code null} if the prefix is not followed by
      *         a valid separator (e.g. the prefix is only part of a longer word)
      */
-    private static RobotToken matchDirective(String line, RobotDirective directive, int prefixLength) {
+    private static RobotToken matchDirective(String line, Directive directive, int prefixLength) {
         String dataPortion = line.substring(prefixLength);
 
         if (directive.isPrefix()) {
@@ -1104,7 +1104,7 @@ public class RobotRulesParser {
     private void handleHttp(ParseState state, RobotToken token) {
         String urlFragment = token.getData();
         if (urlFragment.contains("sitemap")) {
-            RobotToken fixedToken = new RobotToken(RobotDirective.SITEMAP, "http:" + token.getData());
+            RobotToken fixedToken = new RobotToken(Directive.SITEMAP, "http:" + token.getData());
             handleSitemap(state, fixedToken);
         } else {
             LOGGER.info("Found raw non-sitemap URL: http:{}", urlFragment);
