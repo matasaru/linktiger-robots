@@ -99,16 +99,6 @@ import crawlercommons.utils.URLUtils;
  * <code>robots.txt</code> file, a rule set allowing all resource to be crawled
  * is returned.
  * </p>
- * 
- * <p>
- * The crawl-delay is parsed and added to the rules. Note that if the crawl
- * delay inside the file exceeds a maximum value, the crawling of all resources
- * is prohibited. The default maximum value is defined with
- * {@link #DEFAULT_MAX_CRAWL_DELAY}={@value #DEFAULT_MAX_CRAWL_DELAY}
- * milliseconds. The default value can be changed using the constructor
- * ({@link #RobotRulesParser(long)} or via
- * {@link #setMaxCrawlDelay(long)}.
- * </p>
  */
 public class RobotRulesParser {
     private static final Logger LOGGER = LoggerFactory.getLogger(RobotRulesParser.class);
@@ -513,25 +503,9 @@ public class RobotRulesParser {
      */
     protected static final Pattern USER_AGENT_PRODUCT_TOKEN_MATCHER = Pattern.compile("[a-zA-Z_-]+");
 
-    /**
-     * Default max Crawl-Delay in milliseconds, see
-     * {@link #setMaxCrawlDelay(long)}
-     */
-    public static final long DEFAULT_MAX_CRAWL_DELAY = 300000;
-
-    private long _maxCrawlDelay;
     private boolean _exactUserAgentMatching;
 
     public RobotRulesParser() {
-        this(DEFAULT_MAX_CRAWL_DELAY);
-    }
-
-    /**
-     * @param maxCrawlDelay
-     *            see {@link #setMaxCrawlDelay(long)}
-     */
-    public RobotRulesParser(long maxCrawlDelay) {
-        this._maxCrawlDelay = maxCrawlDelay;
         this._exactUserAgentMatching = true;
     }
 
@@ -850,15 +824,8 @@ public class RobotRulesParser {
         }
 
         RobotRules result = parseState.getRobotRules();
-        if (result.getCrawlDelay() > _maxCrawlDelay) {
-            // Some evil sites use a value like 3600 (seconds) for the crawl
-            // delay, which would cause lots of problems for us.
-            LOGGER.debug("Crawl delay exceeds max value - so disallowing all URLs: {}", url);
-            return new RobotRules(Mode.ALLOW_NONE);
-        } else {
-            result.sortRules();
-            return result;
-        }
+        result.sortRules();
+        return result;
     }
 
     /**
@@ -1157,28 +1124,6 @@ public class RobotRulesParser {
         } else {
             LOGGER.info("Found raw non-sitemap URL: http:{}", urlFragment);
         }
-    }
-
-    /**
-     * Get configured max crawl delay.
-     *
-     * @return the configured max. crawl delay, see
-     *         {@link #setMaxCrawlDelay(long)}
-     */
-    public long getMaxCrawlDelay() {
-        return _maxCrawlDelay;
-    }
-
-    /**
-     * Set the max value in milliseconds accepted for the <a href=
-     * "https://en.wikipedia.org/wiki/Robots_exclusion_standard#Crawl-delay_directive">Crawl-Delay</a>
-     * directive. If the value in the robots.txt is greater than the max. value,
-     * all pages are skipped to avoid that overtly long Crawl-Delays block fetch
-     * queues and make the crawling slow. Note: the value is in milliseconds as
-     * some sites use floating point numbers to define the delay.
-     */
-    public void setMaxCrawlDelay(long maxCrawlDelay) {
-        _maxCrawlDelay = maxCrawlDelay;
     }
 
     /**

@@ -970,16 +970,6 @@ public class RobotRulesParserTest {
     }
 
     @Test
-    void testBigCrawlDelay() {
-        final String robotsTxt = "User-agent: *" + CR //
-                        + "Crawl-delay: 3600" + CR //
-                        + "Disallow:" + CR;
-
-        RobotRules rules = createRobotRules("bixo", robotsTxt);
-        assertFalse(rules.isAllowed("http://www.domain.com/"), "disallow all if huge crawl delay");
-    }
-
-    @Test
     void testBrokenKrugleRobotsTxtFile() {
         final String krugleRobotsTxt = "User-agent: *" + CR //
                         + "Disallow: /maintenance.html" + CR //
