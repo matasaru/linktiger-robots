@@ -311,11 +311,11 @@ public class RobotRulesParser {
         }
     }
 
-    private static class RobotToken {
+    private static class Token {
         private Directive _directive;
         private String _data;
 
-        public RobotToken(Directive directive, String data) {
+        public Token(Directive directive, String data) {
             _directive = directive;
             _data = data;
         }
@@ -410,7 +410,7 @@ public class RobotRulesParser {
      * @param line
      * @return robot command found on line
      */
-    private static RobotToken tokenize(String line) {
+    private static Token tokenize(String line) {
         String lowerLine = line.toLowerCase(Locale.ROOT);
 
         /*
@@ -428,7 +428,7 @@ public class RobotRulesParser {
                 break;
             }
             if (node.directive != null) {
-                RobotToken token = matchDirective(line, node.directive, i + 1);
+                Token token = matchDirective(line, node.directive, i + 1);
                 if (token != null) {
                     return token;
                 }
@@ -437,16 +437,16 @@ public class RobotRulesParser {
 
         Matcher m = COLON_DIRECTIVE_DELIMITER.matcher(lowerLine);
         if (m.matches()) {
-            return new RobotToken(Directive.UNKNOWN, line);
+            return new Token(Directive.UNKNOWN, line);
         } else {
-            return new RobotToken(Directive.MISSING, line);
+            return new Token(Directive.MISSING, line);
         }
     }
 
     /**
      * Check whether a directive prefix found at the start of a line is followed
      * by a valid separator and, if so, build the corresponding
-     * {@link RobotToken}.
+     * {@link Token}.
      *
      * @param line
      *            the original (not lower-cased) robots.txt line
@@ -457,7 +457,7 @@ public class RobotRulesParser {
      * @return the parsed token, or {@code null} if the prefix is not followed by
      *         a valid separator (e.g. the prefix is only part of a longer word)
      */
-    private static RobotToken matchDirective(String line, Directive directive, int prefixLength) {
+    private static Token matchDirective(String line, Directive directive, int prefixLength) {
         String dataPortion = line.substring(prefixLength);
 
         if (directive.isPrefix()) {
@@ -475,7 +475,7 @@ public class RobotRulesParser {
         }
 
         if (m.matches()) {
-            return new RobotToken(directive, m.group(1).trim());
+            return new Token(directive, m.group(1).trim());
         }
         return null;
     }
@@ -771,7 +771,7 @@ public class RobotRulesParser {
                 continue;
             }
 
-            RobotToken token = tokenize(line);
+            Token token = tokenize(line);
             switch (token.getDirective()) {
                 case USER_AGENT:
                 handleUserAgent(parseState, token);
@@ -849,7 +849,7 @@ public class RobotRulesParser {
      * @param token
      *            data for directive
      */
-    private void handleUserAgent(ParseState state, RobotToken token) {
+    private void handleUserAgent(ParseState state, Token token) {
         // If we are adding rules, and had already finished reading user agent
         // fields, then we are in a new section, hence stop adding rules.
         if (state.isAddingRules() && state.isFinishedAgentFields()) {
@@ -964,7 +964,7 @@ public class RobotRulesParser {
      * @param token
      *            data for directive
      */
-    private void handleDisallow(ParseState state, RobotToken token) {
+    private void handleDisallow(ParseState state, Token token) {
         if (!state.isAddingRules()) {
             return;
         }
@@ -998,7 +998,7 @@ public class RobotRulesParser {
      * @param token
      *            data for directive
      */
-    private void handleAllow(ParseState state, RobotToken token) {
+    private void handleAllow(ParseState state, Token token) {
         if (!state.isAddingRules()) {
             return;
         }
@@ -1023,7 +1023,7 @@ public class RobotRulesParser {
      * @param token
      *            data for directive
      */
-    private void handleCrawlDelay(ParseState state, RobotToken token) {
+    private void handleCrawlDelay(ParseState state, Token token) {
         if (!state.isAddingCrawlDelay()) {
             return;
         }
@@ -1056,7 +1056,7 @@ public class RobotRulesParser {
      * @param token
      *            data for directive
      */
-    private void handleSitemap(ParseState state, RobotToken token) {
+    private void handleSitemap(ParseState state, Token token) {
 
         String sitemap = token.getData();
         try {
@@ -1102,10 +1102,10 @@ public class RobotRulesParser {
      * @param token
      *            data for directive
      */
-    private void handleHttp(ParseState state, RobotToken token) {
+    private void handleHttp(ParseState state, Token token) {
         String urlFragment = token.getData();
         if (urlFragment.contains("sitemap")) {
-            RobotToken fixedToken = new RobotToken(Directive.SITEMAP, "http:" + token.getData());
+            Token fixedToken = new Token(Directive.SITEMAP, "http:" + token.getData());
             handleSitemap(state, fixedToken);
         } else {
             LOGGER.info("Found raw non-sitemap URL: http:{}", urlFragment);
