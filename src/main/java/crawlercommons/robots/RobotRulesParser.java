@@ -108,9 +108,10 @@ public class RobotRulesParser {
         DISALLOW,
         ALLOW,
         CRAWL_DELAY,
+
         SITEMAP,
 
-        // Line starts with http:, which we treat as sitemap directive.
+        /** lines starting with "http:" are sitemap directives */
         HTTP,
 
         // Line has no known directive on it.
@@ -119,25 +120,25 @@ public class RobotRulesParser {
         // Line has no directive on it
         MISSING(false, true);
 
-        private boolean _prefix;
-        private boolean _special;
+        private final boolean prefix;
+        private final boolean special;
 
-        private Directive() {
-            _prefix = false;
-            _special = false;
+        Directive() {
+            prefix = false;
+            special = false;
         }
 
-        private Directive(boolean isPrefix, boolean isSpecial) {
-            _prefix = isPrefix;
-            _special = isSpecial;
+        Directive(boolean isPrefix, boolean isSpecial) {
+            prefix = isPrefix;
+            special = isSpecial;
         }
 
         public boolean isSpecial() {
-            return _special;
+            return special;
         }
 
         public boolean isPrefix() {
-            return _prefix;
+            return prefix;
         }
     }
 
