@@ -172,11 +172,6 @@ public class RobotRulesParser {
          * agent).
          */
         private boolean _crawlDelaySetRealName;
-        /**
-         * Flag indicating whether a user-agent line has been seen, i.e. lines
-         * before the first user-agent line are outside of any group.
-         */
-        private boolean _seenUserAgent;
 
         private String _url;
         private Collection<String> _targetNames;
@@ -313,15 +308,6 @@ public class RobotRulesParser {
         public void addSitemap(String sitemap) {
             _curRules.addSitemap(sitemap);
         }
-
-        public boolean isSeenUserAgent() {
-            return _seenUserAgent;
-        }
-
-        public void setSeenUserAgent(boolean seenUserAgent) {
-            _seenUserAgent = seenUserAgent;
-        }
-
     }
 
     private static class RobotToken {
@@ -873,7 +859,6 @@ public class RobotRulesParser {
         // Clearly we've encountered a new user agent directive, hence we need to start
         // processing until we are finished.
         state.setFinishedAgentFields(false);
-        state.setSeenUserAgent(true);
 
         // Handle the case when multiple target names are passed.
         // We assume we should do case-insensitive comparison of every target name.
