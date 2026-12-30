@@ -106,7 +106,7 @@ import crawlercommons.utils.URLUtils;
  * is prohibited. The default maximum value is defined with
  * {@link #DEFAULT_MAX_CRAWL_DELAY}={@value #DEFAULT_MAX_CRAWL_DELAY}
  * milliseconds. The default value can be changed using the constructor
- * ({@link #RobotRulesParser(long, int)} or via
+ * ({@link #RobotRulesParser(long)} or via
  * {@link #setMaxCrawlDelay(long)}.
  * </p>
  */
@@ -187,12 +187,6 @@ public class RobotRulesParser {
          * before the first user-agent line are outside of any group.
          */
         private boolean _seenUserAgent;
-
-        /*
-         * Counter of warnings reporting invalid rules/lines in the robots.txt
-         * file. The counter is used to limit the number of logged warnings.
-         */
-        private int _numWarnings;
 
         private String _url;
         private Collection<String> _targetNames;
@@ -520,37 +514,24 @@ public class RobotRulesParser {
     protected static final Pattern USER_AGENT_PRODUCT_TOKEN_MATCHER = Pattern.compile("[a-zA-Z_-]+");
 
     /**
-     * Default max number of warnings logged during parse of any one robots.txt
-     * file, see {@link #setMaxWarnings(int)}
-     */
-    public static final int DEFAULT_MAX_WARNINGS = 5;
-
-    /**
      * Default max Crawl-Delay in milliseconds, see
      * {@link #setMaxCrawlDelay(long)}
      */
     public static final long DEFAULT_MAX_CRAWL_DELAY = 300000;
 
-    // number of warnings found in the latest processed robots.txt file
-    private ThreadLocal<Integer> _numWarningsDuringLastParse = ThreadLocal.withInitial(() -> 0);
-
-    private int _maxWarnings;
     private long _maxCrawlDelay;
     private boolean _exactUserAgentMatching;
 
     public RobotRulesParser() {
-        this(DEFAULT_MAX_CRAWL_DELAY, DEFAULT_MAX_WARNINGS);
+        this(DEFAULT_MAX_CRAWL_DELAY);
     }
 
     /**
      * @param maxCrawlDelay
      *            see {@link #setMaxCrawlDelay(long)}
-     * @param maxWarnings
-     *            see {@link #setMaxWarnings(int)}
      */
-    public RobotRulesParser(long maxCrawlDelay, int maxWarnings) {
+    public RobotRulesParser(long maxCrawlDelay) {
         this._maxCrawlDelay = maxCrawlDelay;
-        this._maxWarnings = maxWarnings;
         this._exactUserAgentMatching = true;
     }
 
@@ -859,16 +840,15 @@ public class RobotRulesParser {
                     break;
 
                 case UNKNOWN:
-                    reportWarning(parseState, "Unknown directive in robots.txt file: {}", line);
+                    LOGGER.info("Unknown directive in robots.txt file: {}", line);
                     break;
 
                 case MISSING:
-                    reportWarning(parseState, "Unknown line in robots.txt file (size {}): {}", content.length, line);
+                    LOGGER.info("Unknown line in robots.txt file (size {}): {}", content.length, line);
                     break;
             }
         }
 
-        this._numWarningsDuringLastParse.set(parseState._numWarnings);
         RobotRules result = parseState.getRobotRules();
         if (result.getCrawlDelay() > _maxCrawlDelay) {
             // Some evil sites use a value like 3600 (seconds) for the crawl
@@ -878,24 +858,6 @@ public class RobotRulesParser {
         } else {
             result.sortRules();
             return result;
-        }
-    }
-
-    private void reportWarning(ParseState state, String msg, Object... args) {
-        state._numWarnings += 1;
-
-        if (state._numWarnings == 1) {
-            LOGGER.warn("Problem processing robots.txt for {}", state._url);
-        }
-
-        if (state._numWarnings < _maxWarnings) {
-            for (int i = 0; i < args.length; i++) {
-                if (args[i] instanceof String && ((String) args[i]).length() > 1024) {
-                    // clip overlong strings to prevent from overflows in log messages
-                    args[i] = ((String) args[i]).substring(0, 1024) + " ...";
-                }
-            }
-            LOGGER.warn("\t " + msg, args);
         }
     }
 
@@ -1126,7 +1088,7 @@ public class RobotRulesParser {
                     state.setCrawlDelay(delayValue);
                 }
             } catch (Exception e) {
-                reportWarning(state, "Error parsing robots rules - can't decode crawl delay: {}", delayString);
+                LOGGER.info("Error parsing robots rules - can't decode crawl delay: {}", delayString);
             }
         }
 
@@ -1151,7 +1113,7 @@ public class RobotRulesParser {
                 state.addSitemap(sitemapUrl.toExternalForm());
             }
         } catch (Exception e) {
-            reportWarning(state, "Invalid URL with sitemap directive:  {}", sitemap);
+            LOGGER.info("Invalid URL with sitemap directive:  {}", sitemap);
         }
     }
 
@@ -1193,34 +1155,8 @@ public class RobotRulesParser {
             RobotToken fixedToken = new RobotToken(RobotDirective.SITEMAP, "http:" + token.getData());
             handleSitemap(state, fixedToken);
         } else {
-            reportWarning(state, "Found raw non-sitemap URL: http:{}", urlFragment);
+            LOGGER.info("Found raw non-sitemap URL: http:{}", urlFragment);
         }
-    }
-
-    /**
-     * Get the number of warnings due to invalid rules/lines in the latest
-     * processed robots.txt file (see
-     * {@link #parseContent(String, byte[], String, String)}.
-     * 
-     * Note: an incorrect value may be returned if the processing of the
-     * robots.txt happened in a different than the current thread.
-     * 
-     * @return number of warnings
-     */
-    public int getNumWarnings() {
-        return _numWarningsDuringLastParse.get();
-    }
-
-    /** Get max number of logged warnings per robots.txt */
-    public int getMaxWarnings() {
-        return _maxWarnings;
-    }
-
-    /**
-     * Set the max number of warnings about parse errors logged per robots.txt
-     */
-    public void setMaxWarnings(int maxWarnings) {
-        _maxWarnings = maxWarnings;
     }
 
     /**

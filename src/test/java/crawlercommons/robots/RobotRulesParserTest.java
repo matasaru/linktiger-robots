@@ -1513,14 +1513,6 @@ public class RobotRulesParserTest {
         assertTrue(rules.isAllowed("https://example.com/"), "explicitely allowed");
     }
 
-    @Test
-    void testGetNumWarningsBeforeParse() {
-        // getNumWarnings() must not throw a NullPointerException when called on
-        // a thread that has not yet parsed any robots.txt file.
-        RobotRulesParser robotParser = new RobotRulesParser();
-        assertEquals(0, robotParser.getNumWarnings());
-    }
-
     private byte[] readFile(String filename) throws Exception {
         byte[] bigBuffer = new byte[100000];
         InputStream is = RobotRulesParserTest.class.getResourceAsStream(filename);
