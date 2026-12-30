@@ -31,7 +31,6 @@ import java.util.Map;
 import java.util.StringTokenizer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -560,37 +559,6 @@ public class RobotRulesParser {
     }
 
     /**
-     * Sanitize user-agent names for exact user-agent matching according to RFC
-     * 9309 (see {@link #setExactUserAgentMatching(boolean)}) to be used in
-     * {@link #parseContent(String, byte[], Collection)}.
-     * 
-     * @param robotNames
-     *            crawler (user-agent) name(s)
-     * @return the sanitized collection
-     * @see #userAgentProductTokenPartialMatch(String, Collection)
-     */
-    public static Collection<String> sanitizeRobotNames(Collection<String> robotNames) {
-        boolean needsReplacement = false;
-        for (String robotName: robotNames) {
-            if (!isValidUserAgentToObey(robotName)) {
-                LOGGER.warn("User-agent product token sanitization: '{}' is not a valid user-agent token following RFC 9309, matching the user-agent may fail", robotName);
-            }
-            if (robotName.chars().anyMatch(c -> c >= 'A' && c <= 'Z')) {
-                LOGGER.warn("User-agent product token sanitization: lower-casing {}", robotName);
-                needsReplacement = true;
-            }
-            if (robotName.equals("*")) {
-                LOGGER.warn("User-agent product token sanitization: removing wildcard user-agent");
-                needsReplacement = true;
-            }
-        }
-        if (needsReplacement) {
-            return robotNames.stream().filter(n -> !n.equals("*")).map(n -> n.toLowerCase(Locale.ROOT)).collect(Collectors.toSet());
-        }
-        return robotNames;
-    }
-
-    /**
      * Parse the robots.txt file in <i>content</i>, and return rules appropriate
      * for processing paths by <i>userAgent</i>.
      * 
@@ -623,8 +591,7 @@ public class RobotRulesParser {
      *            lower-case for matching. If the collection is empty, the rules
      *            for the wildcard user-agent (<code>*</code>) are selected. The
      *            wildcard user-agent name should not be contained in
-     *            <i>robotNames</i>. See {@link #sanitizeRobotNames(Collection)}
-     *            how to sanitize the collection of user-agent names beforehand.
+     *            <i>robotNames</i>.
      * @return robot rules.
      * @throws IllegalArgumentException
      *             if the parameter {@code robotNames} contains the wildcard
