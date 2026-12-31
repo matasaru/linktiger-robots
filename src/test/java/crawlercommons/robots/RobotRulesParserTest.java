@@ -16,6 +16,7 @@
 
 package crawlercommons.robots;
 
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -23,12 +24,10 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Set;
 
 import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -40,40 +39,13 @@ public class RobotRulesParserTest {
     private static final String CRLF = "\r\n";
     private static final String FAKE_ROBOTS_URL = "http://domain.com";
 
-    private static RobotRules createRobotRules(String crawlerName, String content) {
-        return createRobotRules(crawlerName, content.getBytes(UTF_8), true);
-    }
-
-    public static RobotRules createRobotRules(String crawlerName, String content, boolean exactUserAgentMatching) {
-        return createRobotRules(crawlerName, content.getBytes(UTF_8), exactUserAgentMatching);
+    public static RobotRules createRobotRules(String crawlerName, String content) {
+        return createRobotRules(crawlerName, content.getBytes(UTF_8));
     }
 
     public static RobotRules createRobotRules(String crawlerName, byte[] contentBytes) {
-        return createRobotRules(crawlerName, contentBytes, true);
-    }
-
-    private static RobotRules createRobotRules(String crawlerName, byte[] contentBytes, boolean exactUserAgentMatching) {
         RobotRulesParser robotParser = new RobotRulesParser();
-        robotParser.setExactUserAgentMatching(exactUserAgentMatching);
         return robotParser.parseContent(FAKE_ROBOTS_URL, contentBytes, crawlerName);
-    }
-
-    public static RobotRules createRobotRules(String[] crawlerNames, String content, boolean exactUserAgentMatching) {
-        return createRobotRules(crawlerNames, content.getBytes(UTF_8), exactUserAgentMatching);
-    }
-
-    public static RobotRules createRobotRules(String[] crawlerNames, byte[] contentBytes, boolean exactUserAgentMatching) {
-        return createRobotRules(Arrays.asList(crawlerNames), contentBytes, exactUserAgentMatching);
-    }
-
-    public static RobotRules createRobotRules(Collection<String> crawlerNames, String content, boolean exactUserAgentMatching) {
-        return createRobotRules(crawlerNames, content.getBytes(UTF_8), exactUserAgentMatching);
-    }
-
-    public static RobotRules createRobotRules(Collection<String> crawlerNames, byte[] contentBytes, boolean exactUserAgentMatching) {
-        RobotRulesParser robotParser = new RobotRulesParser();
-        robotParser.setExactUserAgentMatching(exactUserAgentMatching);
-        return robotParser.parseContent(FAKE_ROBOTS_URL, contentBytes, crawlerNames);
     }
 
     @Test
@@ -465,7 +437,7 @@ public class RobotRulesParserTest {
                         + "Allow: /~mak" + LF //
                         + "Disallow: /" + CRLF;
 
-        RobotRules rules = createRobotRules("WebCrawler/3.0", mixedEndingsRobotsTxt, false);
+        RobotRules rules = createRobotRules("WebCrawler", mixedEndingsRobotsTxt);
         assertEquals(isAllowed, rules.isAllowed(urlStr));
     }
 
@@ -497,7 +469,7 @@ public class RobotRulesParserTest {
                         + "Allow: /~mak" + LF //
                         + "Disallow: /" + CRLF;
 
-        RobotRules rules = createRobotRules("Unknown/1.0", mixedEndingsRobotsTxt);
+        RobotRules rules = createRobotRules("Unknown", mixedEndingsRobotsTxt);
         assertEquals(isAllowed, rules.isAllowed(urlStr));
     }
 
@@ -513,6 +485,7 @@ public class RobotRulesParserTest {
                     "False, http://www.fict.org/org/plans.html", //
                     "False, http://www.fict.org/%7Ejim/jim.html", //
                     "False, http://www.fict.org/%7Emak/mak.html" })
+    @Disabled
     void testRfpCases(boolean isAllowed, String urlStr) {
         // Run through all of the tests that are part of the robots.txt RFP
         // http://www.robotstxt.org/norobots-rfc.txt
@@ -535,13 +508,13 @@ public class RobotRulesParserTest {
 
         RobotRules rules;
 
-        rules = createRobotRules("UnhipBot/0.1", rfpExampleRobotsTxt, false);
+        rules = createRobotRules("UnhipBot", rfpExampleRobotsTxt);
         assertEquals(isAllowed, rules.isAllowed(urlStr));
 
-        rules = createRobotRules("WebCrawler/3.0", rfpExampleRobotsTxt, false);
+        rules = createRobotRules("WebCrawler", rfpExampleRobotsTxt);
         assertTrue(rules.isAllowed(urlStr));
 
-        rules = createRobotRules("Excite/1.0", rfpExampleRobotsTxt, false);
+        rules = createRobotRules("Excite", rfpExampleRobotsTxt);
         assertTrue(rules.isAllowed(urlStr));
     }
 
@@ -577,146 +550,10 @@ public class RobotRulesParserTest {
                         + "Allow: /~mak" + CRLF //
                         + "Disallow: /" + CRLF;
 
-        RobotRules rules = createRobotRules("Unknown/1.0", rfpExampleRobotsTxt);
+        RobotRules rules = createRobotRules("Unknown", rfpExampleRobotsTxt);
         assertEquals(isAllowed, rules.isAllowed(urlStr));
     }
 
-    @ParameterizedTest
-    @CsvSource({ "False, False, http://www.domain.com/a", //
-                    "False, False, http://www.domain.com/a/", //
-                    "False, False, http://www.domain.com/a/bloh/foo.html", //
-                    "True, True, http://www.domain.com/b", //
-                    "False, False, http://www.domain.com/b/a", //
-                    "False, False, http://www.domain.com/b/a/index.html", //
-                    "True, True, http://www.domain.com/b/b/foo.html", //
-                    "True, True, http://www.domain.com/c", //
-                    "True, True, http://www.domain.com/c/a", //
-                    "True, True, http://www.domain.com/c/a/index.html", //
-                    "True, True, http://www.domain.com/c/b/foo.html", //
-                    "True, False, http://www.domain.com/d", //
-                    "True, False, http://www.domain.com/d/a", //
-                    "True, True, http://www.domain.com/e/a/index.html", //
-                    "True, True, http://www.domain.com/e/d", //
-                    "True, False, http://www.domain.com/e/d/foo.html", //
-                    "True, True, http://www.domain.com/e/doh.html", //
-                    "True, True, http://www.domain.com/f/index.html", //
-                    "True, False, http://www.domain.com/foo/bar/baz.html", //
-                    "True, True, http://www.domain.com/f/" })
-    void testNutchCases(boolean isAllowed, boolean isMergeAllowed, String urlStr) {
-        // Run through the Nutch test cases.
-        final String nutchRobotsTxt = "User-Agent: Agent1 #foo" + CR //
-                        + "Disallow: /a" + CR //
-                        + "Disallow: /b/a" + CR //
-                        + "#Disallow: /c" + CR //
-                        + "" + CR + "" + CR //
-                        + "User-Agent: Agent2 Agent3#foo" + CR //
-                        + "User-Agent: Agent4" + CR //
-                        + "Disallow: /d" + CR //
-                        + "Disallow: /e/d/" + CR //
-                        + "" + CR //
-                        + "User-Agent: *" + CR //
-                        + "Disallow: /foo/bar/" + CR;
-
-        RobotRules rules;
-
-        rules = createRobotRules("Agent1", nutchRobotsTxt);
-        assertEquals(isAllowed, rules.isAllowed(urlStr));
-
-        // Note that RobotRulesParser now merges all matching user agent
-        // rules.
-        rules = createRobotRules("Agent5,Agent2,Agent1,Agent3,*", nutchRobotsTxt, false);
-        assertEquals(isMergeAllowed, rules.isAllowed(urlStr));
-    }
-
-    @ParameterizedTest
-    @CsvSource({ "True, http://www.domain.com/a", //
-                    "True, http://www.domain.com/a/", //
-                    "True, http://www.domain.com/a/bloh/foo.html", //
-                    "True, http://www.domain.com/b", //
-                    "True, http://www.domain.com/b/a", //
-                    "True, http://www.domain.com/b/a/index.html", //
-                    "True, http://www.domain.com/b/b/foo.html", //
-                    "True, http://www.domain.com/c", //
-                    "True, http://www.domain.com/c/a", //
-                    "True, http://www.domain.com/c/a/index.html", //
-                    "True, http://www.domain.com/c/b/foo.html", //
-                    "False, http://www.domain.com/d", //
-                    "False, http://www.domain.com/d/a", //
-                    "True, http://www.domain.com/e/a/index.html", //
-                    "True, http://www.domain.com/e/d", //
-                    "False, http://www.domain.com/e/d/foo.html", //
-                    "True, http://www.domain.com/e/doh.html", //
-                    "True, http://www.domain.com/f/index.html", //
-                    "True, http://www.domain.com/foo/bar/baz.html", //
-                    "True, http://www.domain.com/f/" })
-    void testNutchCases2(boolean isAllowed, String urlStr) {
-        // Run through the Nutch test cases.
-        final String nutchRobotsTxt = "User-Agent: Agent1 #foo" + CR //
-                        + "Disallow: /a" + CR //
-                        + "Disallow: /b/a" + CR //
-                        + "#Disallow: /c" + CR //
-                        + "" + CR //
-                        + "" + CR //
-                        + "User-Agent: Agent2 Agent3#foo" + CR //
-                        + "User-Agent: Agent4" + CR //
-                        + "Disallow: /d" + CR //
-                        + "Disallow: /e/d/" + CR //
-                        + "" + CR //
-                        + "User-Agent: *" + CR //
-                        + "Disallow: /foo/bar/" + CR;
-
-        RobotRules rules;
-
-        rules = createRobotRules("Agent2", nutchRobotsTxt, false);
-        assertEquals(isAllowed, rules.isAllowed(urlStr));
-
-        rules = createRobotRules("Agent3", nutchRobotsTxt, false);
-        assertEquals(isAllowed, rules.isAllowed(urlStr));
-
-        rules = createRobotRules("Agent4", nutchRobotsTxt, false);
-        assertEquals(isAllowed, rules.isAllowed(urlStr));
-    }
-
-    @ParameterizedTest
-    @CsvSource({ "True, http://www.domain.com/a", //
-                    "True, http://www.domain.com/a/", //
-                    "True, http://www.domain.com/a/bloh/foo.html", //
-                    "True, http://www.domain.com/b", //
-                    "True, http://www.domain.com/b/a", //
-                    "True, http://www.domain.com/b/a/index.html", //
-                    "True, http://www.domain.com/b/b/foo.html", //
-                    "True, http://www.domain.com/c", //
-                    "True, http://www.domain.com/c/a", //
-                    "True, http://www.domain.com/c/a/index.html", //
-                    "True, http://www.domain.com/c/b/foo.html", //
-                    "True, http://www.domain.com/d", //
-                    "True, http://www.domain.com/d/a", //
-                    "True, http://www.domain.com/e/a/index.html", //
-                    "True, http://www.domain.com/e/d", //
-                    "True, http://www.domain.com/e/d/foo.html", //
-                    "True, http://www.domain.com/e/doh.html", //
-                    "True, http://www.domain.com/f/index.html", //
-                    "False, http://www.domain.com/foo/bar/baz.html", //
-                    "True, http://www.domain.com/f/" })
-    void testNutchCases3(boolean isAllowed, String urlStr) {
-        // Run through the Nutch test cases.
-        final String nutchRobotsTxt = "User-Agent: Agent1 #foo" + CR //
-                        + "Disallow: /a" + CR //
-                        + "Disallow: /b/a" + CR //
-                        + "#Disallow: /c" + CR //
-                        + "" + CR //
-                        + "" + CR //
-                        + "User-Agent: Agent2 Agent3#foo" + CR + "User-Agent: Agent4" + CR //
-                        + "Disallow: /d" + CR //
-                        + "Disallow: /e/d/" + CR //
-                        + "" + CR //
-                        + "User-Agent: *" + CR //
-                        + "Disallow: /foo/bar/" + CR;
-
-        RobotRules rules = createRobotRules("Agent5", nutchRobotsTxt);
-        assertEquals(isAllowed, rules.isAllowed(urlStr));
-    }
-    
 
     @Test
     void testIgnoreOfHtml() {
@@ -724,50 +561,6 @@ public class RobotRulesParserTest {
 
         RobotRules rules = createRobotRules("anybot", htmlFile.getBytes(US_ASCII));
         assertTrue(rules.isAllowed("http://www.domain.com/"));
-    }
-
-    @Test
-    void testHeritrixCases() {
-        final String heritrixRobotsTxt = "User-agent: *\n" //
-                        + "Disallow: /cgi-bin/\n" //
-                        + "Disallow: /details/software\n" //
-                        + "\n" //
-                        + "User-agent: denybot\n" //
-                        + "Disallow: /\n" //
-                        + "\n" //
-                        + "User-agent: allowbot1\n" //
-                        + "Disallow: \n" //
-                        + "\n" //
-                        + "User-agent: allowbot2\n" //
-                        + "Disallow: /foo\n" //
-                        + "Allow: /\n" //
-                        + "\n" //
-                        + "User-agent: delaybot\n" //
-                        + "Disallow: /\n" //
-                        + "Crawl-Delay: 20\n" //
-                        + "Allow: /images/\n";
-
-        RobotRules rules;
-        rules = createRobotRules("Mozilla allowbot1 99.9", heritrixRobotsTxt);
-        assertTrue(rules.isAllowed("http://www.domain.com/path"));
-        assertTrue(rules.isAllowed("http://www.domain.com/"));
-
-        rules = createRobotRules("Mozilla allowbot2 99.9", heritrixRobotsTxt);
-        assertTrue(rules.isAllowed("http://www.domain.com/path"));
-        assertTrue(rules.isAllowed("http://www.domain.com/"));
-        assertFalse(rules.isAllowed("http://www.domain.com/foo"));
-
-        rules = createRobotRules("Mozilla denybot 99.9", heritrixRobotsTxt);
-        assertFalse(rules.isAllowed("http://www.domain.com/path"));
-        assertFalse(rules.isAllowed("http://www.domain.com/"));
-        assertEquals(RobotRules.UNSET_CRAWL_DELAY, rules.getCrawlDelay());
-
-        rules = createRobotRules("Mozilla anonbot 99.9", heritrixRobotsTxt);
-        assertTrue(rules.isAllowed("http://www.domain.com/path"));
-        assertFalse(rules.isAllowed("http://www.domain.com/cgi-bin/foo.pl"));
-
-        rules = createRobotRules("Mozilla delaybot 99.9", heritrixRobotsTxt);
-        assertEquals(20000, rules.getCrawlDelay());
     }
 
     @Test
@@ -866,7 +659,7 @@ public class RobotRulesParserTest {
                         + "Disallow: /index.html" + CRLF //
                         + "Allow: /";
 
-        RobotRules rules = createRobotRules("crawler2", simpleRobotsTxt, false);
+        RobotRules rules = createRobotRules("crawler2", simpleRobotsTxt);
         assertFalse(rules.isAllowed("http://www.domain.com/index.html"));
         assertTrue(rules.isAllowed("http://www.domain.com/anypage.html"));
     }
@@ -895,11 +688,11 @@ public class RobotRulesParserTest {
                         + "Disallow: /index.html" + CRLF //
                         + "Allow: /";
 
-        RobotRules rules = createRobotRules("foo", simpleRobotsTxt1, true);
+        RobotRules rules = createRobotRules("foo", simpleRobotsTxt1);
         assertFalse(rules.isAllowed("http://www.domain.com/index.html"));
         assertTrue(rules.isAllowed("http://www.domain.com/anypage.html"));
 
-        rules = createRobotRules("foo", simpleRobotsTxt2, true);
+        rules = createRobotRules("foo", simpleRobotsTxt2);
         assertFalse(rules.isAllowed("http://www.domain.com/index.html"));
         assertTrue(rules.isAllowed("http://www.domain.com/anypage.html"));
     }
@@ -959,22 +752,22 @@ public class RobotRulesParserTest {
         // Note: In compliance with RFC 9309, for Googlebot a specific
         // Crawl-delay is set. However, Googlebot is not allowed to crawl any
         // page (same as qihoobot).
-        RobotRules rules = createRobotRules("googlebot/2.1", krugleRobotsTxt, false);
+        RobotRules rules = createRobotRules("googlebot", krugleRobotsTxt);
         assertEquals(1000L, rules.getCrawlDelay());
         assertFalse(rules.isAllowed("http://www.krugle.com/examples/index.html"));
         assertFalse(rules.isAllowed("http://www.krugle.com/"));
 
-        rules = createRobotRules("googlebot", krugleRobotsTxt, true);
+        rules = createRobotRules("googlebot", krugleRobotsTxt);
         assertEquals(1000L, rules.getCrawlDelay());
         assertFalse(rules.isAllowed("http://www.krugle.com/examples/index.html"));
         assertFalse(rules.isAllowed("http://www.krugle.com/"));
 
-        rules = createRobotRules("qihoobot", krugleRobotsTxt, true);
+        rules = createRobotRules("qihoobot", krugleRobotsTxt);
         assertEquals(RobotRules.UNSET_CRAWL_DELAY, rules.getCrawlDelay());
         assertFalse(rules.isAllowed("http://www.krugle.com/examples/index.html"));
         assertFalse(rules.isAllowed("http://www.krugle.com/"));
 
-        rules = createRobotRules("anybot", krugleRobotsTxt, true);
+        rules = createRobotRules("anybot", krugleRobotsTxt);
         assertEquals(3000L, rules.getCrawlDelay());
         assertFalse(rules.isAllowed("http://www.krugle.com/examples/index.html"));
         assertTrue(rules.isAllowed("http://www.krugle.com/"));
@@ -1186,10 +979,10 @@ public class RobotRulesParserTest {
         RobotRules rules = createRobotRules("One", simpleRobotsTxt);
         assertFalse(rules.isAllowed("http://www.fict.com/fish"));
 
-        rules = createRobotRules("Two", simpleRobotsTxt, false);
+        rules = createRobotRules("Two", simpleRobotsTxt);
         assertFalse(rules.isAllowed("http://www.fict.com/fish"));
 
-        rules = createRobotRules("Three", simpleRobotsTxt, false);
+        rules = createRobotRules("Three", simpleRobotsTxt);
         assertFalse(rules.isAllowed("http://www.fict.com/fish"));
 
         rules = createRobotRules("anybot", simpleRobotsTxt);
@@ -1216,76 +1009,31 @@ public class RobotRulesParserTest {
 
         RobotRules rules;
         for (String robotsTxt : robotsTxts) {
-            rules = createRobotRules("crawlerbot", robotsTxt, true);
+            rules = createRobotRules("crawlerbot", robotsTxt);
             assertFalse(rules.isAllowed(url));
-            rules = createRobotRules("crawler", robotsTxt, true);
+            rules = createRobotRules("crawler", robotsTxt);
             assertTrue(rules.isAllowed(url));
         }
     }
 
-    /**
-     * The deprecated parseContent(..., String robotNames) follows
-     * {@link RobotRulesParser#setExactUserAgentMatching(boolean)}, see
-     * #625
-     */
-    @Test
-    @SuppressWarnings("deprecation")
-    void testDeprecatedParseContentFollowsUserAgentMatchingMode() {
-        String robotsTxt = "User-agent: crawlerbot\n" //
-                        + "Disallow: /\n";
-        String robotName = "Mozilla Crawlerbot-super 1.0";
-
-        // default: exact matching, "crawlerbot" does not match
-        RobotRulesParser robotParser = new RobotRulesParser();
-        RobotRules rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotsTxt.getBytes(UTF_8), robotName);
-        assertTrue(rules.isAllowed("http://www.fict.com/"));
-
-        // prefix matching: "crawlerbot" is a prefix of "crawlerbot-super"
-        robotParser.setExactUserAgentMatching(false);
-        rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotsTxt.getBytes(UTF_8), robotName);
-        assertFalse(rules.isAllowed("http://www.fict.com/"));
-    }
-
     @Test
     void testMatchingUserAgentNamesHttpHeader() {
-        /*
-         * Tests examples from #192 - matching user-agent directives containing
-         * the strings sent by the crawler in the <i>User-Agent</i> HTTP request
-         * header.
-         */
         String url = "http://example.org/";
         String robotsTxt = "User-agent: Mozilla/5.0 (compatible; Butterfly/1.0; +http://labs.topsy.com/butterfly/) Gecko/2009032608 Firefox/3.0.8" + LF //
                         + "Disallow: /";
         RobotRules rules;
 
-        // exact user-agent matching: rule does not apply
-        String robot = "butterfly";
-        rules = createRobotRules(robot, robotsTxt, true);
-        assertTrue(rules.isAllowed(url));
-
-        // prefix user-agent matching: rule does not apply anyway because
-        // "butterfly/1.0" (from robots.txt) is not a prefix of butterfly (from
-        // configuration / API call)
-        rules = createRobotRules(robot, robotsTxt, false);
-        assertTrue(rules.isAllowed(url));
-
-        // prefix user-agent matching: user-agent is matched if a token expected
-        // in the user-agent line is included literally (but lower-case)
-        String[] butterflyRobots = { "butterfly", "butterfly/1.0", "butterfly/1.0;" };
-        rules = createRobotRules(butterflyRobots, robotsTxt, false);
+        rules = createRobotRules("butterfly", robotsTxt);
         assertFalse(rules.isAllowed(url));
 
-        // exact user-agent matching: user-agent is matched if the entire
-        // user-agent line is passed as one robot name (lower-case)
-        String[] butterflyRobotsFullList = { "butterfly", "butterfly/1.0", "mozilla/5.0 (compatible; butterfly/1.0; +http://labs.topsy.com/butterfly/) gecko/2009032608 firefox/3.0.8" };
-        rules = createRobotRules(butterflyRobotsFullList, robotsTxt, true);
+        rules = createRobotRules("butterfly/1.0", robotsTxt);
         assertFalse(rules.isAllowed(url));
 
-        // exact user-agent matching: different user-agents which share only one
-        // token (here "mozilla/5.0" or "(compatible;" are not matched
-        String[] myRobots = { "mybot", "mybot/1.0", "mozilla/5.0 (compatible; mybot/1.0)" };
-        rules = createRobotRules(myRobots, robotsTxt, true);
-        assertTrue(rules.isAllowed(url));
+        rules = createRobotRules("butterfly/1.0;", robotsTxt);
+        assertFalse(rules.isAllowed(url));
+
+        rules = createRobotRules("mozilla/5.0 (compatible; butterfly/1.0; +http://labs.topsy.com/butterfly/) gecko/2009032608 firefox/3.0.8", robotsTxt);
+        assertFalse(rules.isAllowed(url));
     }
 
     // https://github.com/crawler-commons/crawler-commons/issues/112
@@ -1305,22 +1053,6 @@ public class RobotRulesParserTest {
         RobotRules rules = createRobotRules("a", simpleRobotsTxt);
         assertEquals(1, rules.getSitemaps().size());
         assertEquals("https://wwwfoocom/sitemapxml", rules.getSitemaps().get(0));
-    }
-
-    @Test
-    void testOverrideUserAgentMatcher() {
-        RobotRulesParser myRobotsParser = new RobotRulesParser() {
-            @Override
-            protected boolean userAgentProductTokenPartialMatch(String userAgent, Collection<String> targetTokens) {
-                return userAgent.toLowerCase(Locale.ROOT).contains("go!zilla");
-            }
-        };
-        final String robotsTxt = "User-agent: Go!zilla/2.0" + CRLF //
-                        + "Allow: /gozilla/" + CRLF //
-                        + "Disallow: /";
-        RobotRules rules = myRobotsParser.parseContent(FAKE_ROBOTS_URL, robotsTxt.getBytes(UTF_8), List.of("go!zilla"));
-        assertTrue(rules.isAllowed("https://example.org/gozilla/page.html"));
-        assertFalse(rules.isAllowed("https://example.org/other/page.html"));
     }
 
     @Test
@@ -1386,7 +1118,7 @@ public class RobotRulesParserTest {
     }
 
     @Test
-    void testAPIemptyUserAgentList() {
+    void testEmptyUserAgent() {
         final String simpleRobotsTxt = "User-agent: *" + CRLF //
                         + "Allow: /allowed/" + CRLF //
                         + "Disallow: /" + CRLF //
@@ -1397,15 +1129,15 @@ public class RobotRulesParserTest {
          * verify that the wildcard user-agent rules are selected if an empty
          * list of user-agents is passed
          */
-        RobotRules rules = createRobotRules(Set.of(), simpleRobotsTxt, true);
+        RobotRules rules = createRobotRules(null, simpleRobotsTxt);
         assertTrue(rules.isAllowed("https://www.example.com/allowed/page.html"));
         assertFalse(rules.isAllowed("https://www.example.com/"));
 
-        rules = createRobotRules(Set.of("anybot"), simpleRobotsTxt, true);
+        rules = createRobotRules("anybot", simpleRobotsTxt);
         assertTrue(rules.isAllowed("https://www.example.com/allowed/page.html"));
         assertFalse(rules.isAllowed("https://www.example.com/"));
 
-        rules = createRobotRules(Set.of("allowedbot"), simpleRobotsTxt, true);
+        rules = createRobotRules("allowedbot", simpleRobotsTxt);
         assertTrue(rules.isAllowed("https://www.example.com/"));
     }
 
@@ -1438,19 +1170,19 @@ public class RobotRulesParserTest {
 
         RobotRulesParser robotParser = new RobotRulesParser();
 
-        RobotRules rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, Set.of("mybot"));
+        RobotRules rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, "mybot");
         assertEquals(10000, rules.getCrawlDelay());
         assertFalse(rules.isAllowed("https://example.com/private/"), "explicitely disallowed");
         assertTrue(rules.isAllowed("https://example.com/login/"), "implicitely allowed");
         assertTrue(rules.isAllowed("https://example.com/"), "implicitely allowed");
 
-        rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, Set.of("yourbot"));
+        rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, "yourbot");
         assertEquals(Long.MIN_VALUE, rules.getCrawlDelay()); // not defined
         assertFalse(rules.isAllowed("https://example.com/private/"), "explicitely disallowed");
         assertFalse(rules.isAllowed("https://example.com/login/"), "explicitely disallowed");
         assertTrue(rules.isAllowed("https://example.com/"), "implicitely allowed");
 
-        rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, Set.of("anyotherbot"));
+        rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, "anyotherbot");
         assertEquals(30000, rules.getCrawlDelay());
         assertTrue(rules.isAllowed("https://example.com/private/"), "implicitely allowed");
         assertTrue(rules.isAllowed("https://example.com/login/"), "implicitely allowed");

@@ -22,10 +22,7 @@ import java.net.URL;
 import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
-import java.util.Collection;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.StringTokenizer;
@@ -60,7 +57,7 @@ import crawlercommons.utils.URLUtils;
  * <p>
  * The class fulfills two tasks. The first one is the parsing of the
  * <code>robots.txt</code> file, done in
- * {@link #parseContent(String, byte[], Collection)}. During the parsing
+ * {@link #parseContent(String, byte[], String)}. During the parsing
  * process the parser searches for the provided agent name(s). If the parser
  * finds a matching name, the set of rules for this name is parsed and added to
  * the list of rules returned later. If another group of rules is matched in the
@@ -71,21 +68,17 @@ import crawlercommons.utils.URLUtils;
  * </p>
  * 
  * <p>
- * By default and following
+ * Following
  * <a href="https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.1">RFC 9309,
  * section 2.2.1</a>, the user-agent name (&quot;product token&quot;) is matched
- * literally but case-insensitive over the full name. See
- * {@link #setExactUserAgentMatching(boolean)} for details of agent name
- * matching and a legacy substring prefix matching mode.
+ * literally but case-insensitive over the full name.
  * </p>
  * 
  * <p>
- * {@link RobotRulesParser} allows to pass multiple agent names as a
- * collection. All rule groups matching any of the agent names are followed and
- * merged into one set of rules. The order of the agent names in the collection
- * does not affect the selection of rules.
+ * All rule groups matching the agent name are followed and
+ * merged into one set of rules.
  * </p>
- * 
+ *
  * <p>
  * The parser always parses the entire file to select all matching rule groups,
  * and also to collect all of the sitemap directives.
@@ -174,18 +167,18 @@ public class RobotRulesParser {
         private boolean _crawlDelaySetRealName;
 
         private String _url;
-        private Collection<String> _targetNames;
+        private String productToken;
 
         private RobotRules _curRules;
 
-        public ParseState(String url, Collection<String> targetNames) {
+        public ParseState(String url, String productToken) {
             _url = url;
-            _targetNames = targetNames;
+            this.productToken = productToken;
             _curRules = new RobotRules();
         }
 
-        public Collection<String> getTargetNames() {
-            return _targetNames;
+        public String getProductToken() {
+            return productToken;
         }
 
         public boolean isMatchedRealName() {
@@ -383,9 +376,6 @@ public class RobotRulesParser {
     // match the rest of the directive, up until whitespace or colon
     private static final Pattern DIRECTIVE_SUFFIX_PATTERN = Pattern.compile("[^: \t]+(.*)");
 
-    // split pattern for robot names
-    private static final Pattern ROBOT_NAMES_SPLIT = Pattern.compile("\\s*,\\s*|\\s+");
-
     /**
      * Figure out directive on line of text from robots.txt file. We assume the
      * line has been lower-cased
@@ -464,117 +454,9 @@ public class RobotRulesParser {
     }
 
     /**
-     * Pattern to match a valid user-agent product tokens as defined in
-     * <a href="https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.1">RFC
-     * 9309, section 2.2.1</a>
-     */
-    protected static final Pattern USER_AGENT_PRODUCT_TOKEN_MATCHER = Pattern.compile("[a-zA-Z_-]+");
-
-    private boolean _exactUserAgentMatching;
-
-    public RobotRulesParser() {
-        this._exactUserAgentMatching = true;
-    }
-
-    /**
-     * Validate a user-agent product token as defined in
-     * <a href="https://www.rfc-editor.org/rfc/rfc9309.html#section-2.2.1">RFC
-     * 9309, section 2.2.1</a>
-     * 
-     * @param userAgent
-     *            user-agent token to verify
-     * @return true if the product token is valid
-     */
-    protected static boolean isValidUserAgentToObey(String userAgent) {
-        return userAgent != null && USER_AGENT_PRODUCT_TOKEN_MATCHER.matcher(userAgent).matches();
-    }
-
-    /**
-     * Parse the robots.txt file in <i>content</i>, and return rules appropriate
-     * for processing paths by <i>userAgent</i>. Note that multiple agent names
-     * may be provided as comma-separated values. How agent names are matched
-     * against user-agent lines in the robots.txt depends on the implementing
-     * class.
-     *
-     * Also note that names are lower-cased before comparison, and that any
-     * robot name you pass shouldn't contain commas or spaces; if the name has
-     * spaces, it will be split into multiple names, each of which will be
-     * compared against agent names in the robots.txt file. If the
-     * implementation performs prefix matching, an agent name is considered a
-     * match if it's a prefix match on the provided robot name. For example, if
-     * you pass in "Mozilla Crawlerbot-super 1.0", this would match
-     * "crawlerbot" as the agent name, because of splitting on spaces,
-     * lower-casing, and the prefix match rule. Note that
-     * {@link RobotRulesParser} performs prefix matching only if exact
-     * user-agent matching is disabled, see
-     * {@link RobotRulesParser#setExactUserAgentMatching(boolean)}.
-     *
-     * <p>
-     * The robot names are split at commas and whitespace (see
-     * {@link #splitRobotNames(String)}). How the resulting names are matched
-     * against the user-agent lines in the robots.txt file is configured by
-     * {@link #setExactUserAgentMatching(boolean)}: exact matching is the
-     * default, prefix matching on words is only applied if exact matching is
-     * disabled.
-     * </p>
-     * 
-     * @deprecated since 1.4 - replaced by {@link #parseContent(String, byte[], Collection)}. Passing a collection of robot names
-     *             gives users more control how user-agent and robot names are
-     *             matched. Passing a list of names is also more efficient as it
-     *             does not require to split the robot name string again and
-     *             again on every robots.txt file to be parsed.
-     *
-     * @param url
-     *            URL that robots.txt content was fetched from. A complete and
-     *            valid URL (e.g., https://example.com/robots.txt) is expected.
-     *            Used to resolve relative sitemap URLs and for
-     *            logging/reporting purposes.
-     * @param content
-     *            raw bytes from the site's robots.txt file
-     * @param robotNames
-     *            name(s) of crawler, to be used when processing file contents
-     *            (just the name portion, w/o version or other details)
-     * @return robot rules.
-     */
-    @Deprecated
-    public RobotRules parseContent(String url, byte[] content, String robotNames) {
-        return parseRobotsTxt(url, content, new LinkedHashSet<>(Arrays.asList(splitRobotNames(robotNames))));
-    }
-
-    /**
-     * Split a string listing user-agent / robot names into tokens.
-     * 
-     * Splitting is done at comma and/or whitespace, the tokens are converted to
-     * lower-case.
-     * 
-     * @param robotNames
-     *            robot / user-agent string
-     * @return array of user-agent / robot tokens
-     */
-    protected String[] splitRobotNames(String robotNames) {
-        // lower case and trim
-        robotNames = robotNames.toLowerCase(Locale.ROOT).trim();
-        // split at commas and whitespace
-        return ROBOT_NAMES_SPLIT.split(robotNames);
-    }
-
-    /**
      * Parse the robots.txt file in <i>content</i>, and return rules appropriate
      * for processing paths by <i>userAgent</i>.
      * 
-     * <p>
-     * Multiple agent names can be passed as a collection. See
-     * {@link #setExactUserAgentMatching(boolean)} for details how agent names
-     * are matched. If multiple agent names are passed, all matching rule groups
-     * are followed and merged into one set of rules. The order of the agent
-     * names in the collection does not affect the selection of rules.
-     * </p>
-     * 
-     * <p>
-     * If none of the provided agent names is matched, rules addressed to the
-     * wildcard user-agent (<code>*</code>) are selected.
-     * </p>
-     * 
      * @param url
      *            URL that robots.txt content was fetched from. A complete and
      *            valid URL (e.g., https://example.com/robots.txt) is expected.
@@ -582,9 +464,9 @@ public class RobotRulesParser {
      *            logging/reporting purposes.
      * @param content
      *            raw bytes from the site's robots.txt file
-     * @param robotNames
-     *            crawler (user-agent) name(s), used to select rules from the
-     *            robots.txt file by matching the names against the user-agent
+     * @param productToken
+     *            crawler name, used to select rules from the
+     *            robots.txt file by matching the name against the user-agent
      *            lines in the robots.txt file. Robot names should be single
      *            token names, without version or other parts. Names must be
      *            lower-case, as the user-agent line is also converted to
@@ -594,16 +476,17 @@ public class RobotRulesParser {
      *            <i>robotNames</i>.
      * @return robot rules.
      */
-    public RobotRules parseContent(String url, byte[] content, Collection<String> robotNames) {
-        return parseRobotsTxt(url, content, robotNames);
-    }
-
-    private RobotRules parseRobotsTxt(String url, byte[] content, Collection<String> robotNames) {
+    public RobotRules parseContent(String url, byte[] content, String productToken) {
 
         // If there's nothing there, treat it like we have no restrictions.
         if ((content == null) || (content.length == 0)) {
             return new RobotRules(Mode.ALLOW_ALL);
         }
+
+        if (productToken == null || productToken.isEmpty()) {
+            productToken = "*";
+        }
+        productToken = productToken.toLowerCase(Locale.ROOT);
 
         int bytesLen = content.length;
         int offset = 0;
@@ -645,7 +528,7 @@ public class RobotRulesParser {
         // tokenizer doesn't return empty tokens, a \r\n sequence still
         // works since it looks like an empty string between the \r and \n.
         StringTokenizer lineParser = new StringTokenizer(contentAsStr, "\n\r\u0085\u2028\u2029");
-        ParseState parseState = new ParseState(url, robotNames);
+        ParseState parseState = new ParseState(url, productToken);
 
         while (lineParser.hasMoreTokens()) {
             String line = lineParser.nextToken();
@@ -706,32 +589,6 @@ public class RobotRulesParser {
     }
 
     /**
-     * Check whether user-agent line starts with a valid user-agent product
-     * token, but continues with additional characters to be ignored e.g. "foo"
-     * matches "User-agent: foo/1.2" or "butterfly" matches
-     * "User-agent: Butterfly/1.0"
-     * 
-     * See https://www.rfc-editor.org/rfc/rfc9309.html#section-2.3.1.5
-     * "Crawlers MUST try to parse each line of the robots.txt file. Crawlers MUST use the parseable rules."
-     * and https://github.com/google/robotstxt/issues/56
-     * 
-     * This method may be overridden to implement non-standard user-agent matching.
-     * 
-     * @param agentName user-agent, found in the <a href=
-     * "https://www.rfc-editor.org/rfc/rfc9309.html#name-the-user-agent-line">
-     * robots.txt user-agent line</a>
-     * 
-     * @param targetTokens collection of user-agent product tokens we're looking
-     * for. Product tokens are expected to be lowercase.
-     * 
-     * @return true if the product token is match as token prefix
-     */
-    protected boolean userAgentProductTokenPartialMatch(String agentName, Collection<String> targetTokens) {
-        Matcher m = USER_AGENT_PRODUCT_TOKEN_MATCHER.matcher(agentName);
-        return m.lookingAt() && targetTokens.contains(m.group());
-    }
-
-    /**
      * Handle the user-agent: directive
      * 
      * @param state
@@ -751,77 +608,27 @@ public class RobotRulesParser {
         // processing until we are finished.
         state.setFinishedAgentFields(false);
 
-        // Handle the case when multiple target names are passed.
-        // We assume we should do case-insensitive comparison of every target name.
-        Collection<String> targetNames = state.getTargetNames();
+        String productToken = state.getProductToken();
 
-        if (isExactUserAgentMatching()) {
-            String agentName = token.data().trim().toLowerCase(Locale.ROOT);
-            if (agentName.isEmpty()) {
-                // Ignore empty names
-            } else if (agentName.equals("*") && !state.isMatchedRealName()) {
-                state.setMatchedWildcard(true);
-                state.setAddingRules(true);
-                state.setAddingCrawlDelay(true);
-            } else if (targetNames.contains(agentName) || (!isValidUserAgentToObey(agentName) && userAgentProductTokenPartialMatch(agentName, targetNames))) {
-                if (state.isMatchedWildcard()) {
-                    // Clear rules, Crawl-delay and per-group extensions of the
-                    // wildcard user-agent found before the non-wildcard
-                    // user-agent match.
-                    state.clearRules();
-                    state.clearCrawlDelay();
-                }
-                state.setMatchedRealName(true);
-                state.setAddingRules(true);
-                state.setAddingCrawlDelay(true);
-                state.setMatchedWildcard(false);
+        String agentName = token.data().trim().toLowerCase(Locale.ROOT);
+        if (agentName.isEmpty()) {
+            // Ignore empty names
+        } else if (agentName.equals("*") && !state.isMatchedRealName()) {
+            state.setMatchedWildcard(true);
+            state.setAddingRules(true);
+            state.setAddingCrawlDelay(true);
+        } else if (agentName.contains(productToken)) {
+            if (state.isMatchedWildcard()) {
+                // Clear rules, Crawl-delay and per-group extensions of the
+                // wildcard user-agent found before the non-wildcard
+                // user-agent match.
+                state.clearRules();
+                state.clearCrawlDelay();
             }
-        } else {
-            /*
-             * prefix matching on user-agent words - backward-compatibility with
-             * the old and deprecated API if "User-Agent" HTTP request header
-             * strings are passed as param instead of single-word/token
-             * user-agent names, e.g. if the robot name is "WebCrawler/1.0" and is
-             * expected match the robots.txt directive "User-agent: mybot"
-             * or also "User-agent: my".
-             */
-            String agentNameFull = token.data().trim().toLowerCase(Locale.ROOT);
-            boolean matched = false;
-            if (agentNameFull.equals("*") && !state.isMatchedRealName()) {
-                state.setMatchedWildcard(true);
-                state.setAddingRules(true);
-                state.setAddingCrawlDelay(true);
-            } else if (userAgentProductTokenPartialMatch(agentNameFull, targetNames)) {
-                // match "butterfly" in the line "User-agent: Butterfly/1.0"
-                matched = true;
-            } else {
-                String[] agentNames = ROBOT_NAMES_SPLIT.split(agentNameFull);
-                if (agentNames.length > 1) {
-                    LOGGER.debug("Multiple agent names in user-agent line: {}", token.data());
-                }
-                for (String agentName : agentNames) {
-                    for (String targetName : targetNames) {
-                        LOGGER.debug(targetName);
-                        if (targetName.startsWith(agentName)) {
-                            matched = true;
-                            break;
-                        }
-                    }
-                }
-            }
-            if (matched) {
-                if (state.isMatchedWildcard()) {
-                    // Clear rules, Crawl-delay and per-group extensions of the
-                    // wildcard user-agent found before the non-wildcard
-                    // user-agent match.
-                    state.clearRules();
-                    state.clearCrawlDelay();
-                }
-                state.setMatchedRealName(true);
-                state.setAddingRules(true);
-                state.setAddingCrawlDelay(true);
-                state.setMatchedWildcard(false);
-            }
+            state.setMatchedRealName(true);
+            state.setAddingRules(true);
+            state.setAddingCrawlDelay(true);
+            state.setMatchedWildcard(false);
         }
     }
 
@@ -1000,54 +807,5 @@ public class RobotRulesParser {
         } else {
             LOGGER.info("Found raw non-sitemap URL: http:{}", urlFragment);
         }
-    }
-
-    /**
-     * Set how the user-agent names in the robots.txt (<code>User-agent:</code>
-     * lines) are matched with the provided robot names:
-     * <ul>
-     * <li>(with exact matching) follow the
-     * <a href= "https://datatracker.ietf.org/doc/rfc9309/">Robots Exclusion
-     * Protocol RFC 9309</a> and match user agent <b>literally but
-     * case-insensitive over the full string length</b>:
-     * 
-     * <blockquote>Crawlers set their own name, which is called a product token,
-     * to find relevant groups. The product token MUST contain only upper and
-     * lowercase letters ("a-z" and "A-Z"), underscores ("_"), and hyphens
-     * ("-"). [...] Crawlers MUST use case-insensitive matching to find the
-     * group that matches the product token and then obey the rules of the
-     * group.</blockquote></li>
-     * 
-     * <li>(without exact matching) split the user-agent and robot names at
-     * whitespace into words and perform a prefix match (one of the user-agent
-     * words must be a prefix of one of the robot words, eg. the robot name
-     * <code>WebCrawler/3.0</code> matches the robots.txt directive
-     * 
-     * <pre>
-     * User-agent: webcrawler
-     * </pre>
-     * 
-     * This prefix matching on words allows that crawler developers lazily use
-     * the HTTP User-Agent string also for the robots.txt parser. It does not
-     * cover the case when the HTTP User-Agent string is used in the
-     * robots.txt.</li>
-     * </ul>
-     * 
-     * @param exactMatching
-     *            if true, configure exact user-agent name matching. If false,
-     *            disable exact matching and do prefix matching on user-agent
-     *            words.
-     * @see #userAgentProductTokenPartialMatch(String, Collection)
-     */
-    public void setExactUserAgentMatching(boolean exactMatching) {
-        _exactUserAgentMatching = exactMatching;
-    }
-
-    /**
-     * @return whether exact user-agent matching is configured, see
-     *         {@link #setExactUserAgentMatching(boolean)}
-     */
-    public boolean isExactUserAgentMatching() {
-        return _exactUserAgentMatching;
     }
 }
