@@ -37,7 +37,6 @@ public class RobotsTxtParserTest {
     private static final String LF = "\n";
     private static final String CR = "\r";
     private static final String CRLF = "\r\n";
-    private static final String FAKE_ROBOTS_URL = "http://domain.com";
 
     public static RobotRules createRobotRules(String crawlerName, String content) {
         return createRobotRules(crawlerName, content.getBytes(UTF_8));
@@ -45,7 +44,7 @@ public class RobotsTxtParserTest {
 
     public static RobotRules createRobotRules(String crawlerName, byte[] contentBytes) {
         RobotsTxtParser robotParser = new RobotsTxtParser();
-        return robotParser.parseContent(FAKE_ROBOTS_URL, contentBytes, crawlerName);
+        return robotParser.parseContent(contentBytes, crawlerName);
     }
 
     @Test
@@ -887,7 +886,7 @@ public class RobotsTxtParserTest {
         final String simpleRobotsTxt = "Sitemap: https://www.example.com/sitemap.xml";
 
         RobotsTxtParser robotParser = new RobotsTxtParser();
-        RobotRules rules = robotParser.parseContent("example.com", simpleRobotsTxt.getBytes(UTF_8), "a");
+        RobotRules rules = robotParser.parseContent(simpleRobotsTxt.getBytes(UTF_8), "a");
 
         assertEquals(1, rules.getSitemaps().size());
         assertEquals("https://www.example.com/sitemap.xml", rules.getSitemaps().get(0));
@@ -1170,19 +1169,19 @@ public class RobotsTxtParserTest {
 
         RobotsTxtParser robotParser = new RobotsTxtParser();
 
-        RobotRules rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, "mybot");
+        RobotRules rules = robotParser.parseContent(robotstxt, "mybot");
         assertEquals(10000, rules.getCrawlDelay());
         assertFalse(rules.isAllowed("https://example.com/private/"), "explicitely disallowed");
         assertTrue(rules.isAllowed("https://example.com/login/"), "implicitely allowed");
         assertTrue(rules.isAllowed("https://example.com/"), "implicitely allowed");
 
-        rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, "yourbot");
+        rules = robotParser.parseContent(robotstxt, "yourbot");
         assertEquals(Long.MIN_VALUE, rules.getCrawlDelay()); // not defined
         assertFalse(rules.isAllowed("https://example.com/private/"), "explicitely disallowed");
         assertFalse(rules.isAllowed("https://example.com/login/"), "explicitely disallowed");
         assertTrue(rules.isAllowed("https://example.com/"), "implicitely allowed");
 
-        rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, "anyotherbot");
+        rules = robotParser.parseContent(robotstxt, "anyotherbot");
         assertEquals(30000, rules.getCrawlDelay());
         assertTrue(rules.isAllowed("https://example.com/private/"), "implicitely allowed");
         assertTrue(rules.isAllowed("https://example.com/login/"), "implicitely allowed");

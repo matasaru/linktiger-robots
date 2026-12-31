@@ -16,10 +16,6 @@
 
 package crawlercommons.robots;
 
-import java.net.MalformedURLException;
-import java.net.URISyntaxException;
-import java.net.URL;
-import java.net.URI;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -33,7 +29,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import crawlercommons.robots.RobotRules.Mode;
-import crawlercommons.utils.URLUtils;
 
 /**
  * Robots.txt parser following RFC 9309, supporting the Sitemap and Crawl-delay
@@ -57,7 +52,7 @@ import crawlercommons.utils.URLUtils;
  * <p>
  * The class fulfills two tasks. The first one is the parsing of the
  * <code>robots.txt</code> file, done in
- * {@link #parseContent(String, byte[], String)}. During the parsing
+ * {@link #parseContent(byte[], String)}. During the parsing
  * process the parser searches for the provided agent name(s). If the parser
  * finds a matching name, the set of rules for this name is parsed and added to
  * the list of rules returned later. If another group of rules is matched in the
@@ -166,13 +161,11 @@ public class RobotsTxtParser {
          */
         private boolean _crawlDelaySetRealName;
 
-        private String _url;
         private String productToken;
 
         private RobotRules _curRules;
 
-        public State(String url, String productToken) {
-            _url = url;
+        public State(String productToken) {
             this.productToken = productToken;
             _curRules = new RobotRules();
         }
@@ -292,10 +285,6 @@ public class RobotsTxtParser {
 
         public RobotRules getRobotRules() {
             return _curRules;
-        }
-
-        public String getUrl() {
-            return _url;
         }
 
         public void addSitemap(String sitemap) {
@@ -457,11 +446,6 @@ public class RobotsTxtParser {
      * Parse the robots.txt file in <i>content</i>, and return rules appropriate
      * for processing paths by <i>userAgent</i>.
      * 
-     * @param url
-     *            URL that robots.txt content was fetched from. A complete and
-     *            valid URL (e.g., https://example.com/robots.txt) is expected.
-     *            Used to resolve relative sitemap URLs and for
-     *            logging/reporting purposes.
      * @param content
      *            raw bytes from the site's robots.txt file
      * @param productToken
@@ -476,7 +460,7 @@ public class RobotsTxtParser {
      *            <i>robotNames</i>.
      * @return robot rules.
      */
-    public RobotRules parseContent(String url, byte[] content, String productToken) {
+    public RobotRules parseContent(byte[] content, String productToken) {
 
         // If there's nothing there, treat it like we have no restrictions.
         if ((content == null) || (content.length == 0)) {
@@ -528,7 +512,7 @@ public class RobotsTxtParser {
         // tokenizer doesn't return empty tokens, a \r\n sequence still
         // works since it looks like an empty string between the \r and \n.
         StringTokenizer lineParser = new StringTokenizer(contentAsStr, "\n\r\u0085\u2028\u2029");
-        State parseState = new State(url, productToken);
+        State parseState = new State(productToken);
 
         while (lineParser.hasMoreTokens()) {
             String line = lineParser.nextToken();
@@ -754,40 +738,7 @@ public class RobotsTxtParser {
      *            data for directive
      */
     private void handleSitemap(State state, Token token) {
-
-        String sitemap = token.data();
-        try {
-            URL sitemapUrl = resolveUrl(state, sitemap);
-            String hostname = sitemapUrl.getHost();
-            if ((hostname != null) && (hostname.length() > 0)) {
-                state.addSitemap(sitemapUrl.toExternalForm());
-            }
-        } catch (Exception e) {
-            LOGGER.info("Invalid URL with sitemap directive:  {}", sitemap);
-        }
-    }
-
-    /**
-     * Resolve a URL found in a robots.txt directive against the URL of the
-     * robots.txt file. If the robots.txt URL is not valid, the URL is parsed
-     * without resolution.
-     *
-     * @param state
-     *            current parsing state
-     * @param url
-     *            (relative) URL found in a robots.txt directive
-     * @return the resolved URL
-     * @throws Exception
-     *             if the URL is not valid
-     */
-    private static URL resolveUrl(State state, String url) throws Exception {
-        URL base = null;
-        try {
-            base = new URI(state.getUrl()).toURL();
-        } catch (IllegalArgumentException | MalformedURLException | URISyntaxException e) {
-            // must try without base URL
-        }
-        return URLUtils.resolve(base, url);
+        state.addSitemap(token.data().trim());
     }
 
     /**
