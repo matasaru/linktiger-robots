@@ -92,8 +92,8 @@ import crawlercommons.utils.URLUtils;
  * is returned.
  * </p>
  */
-public class RobotRulesParser {
-    private static final Logger LOGGER = LoggerFactory.getLogger(RobotRulesParser.class);
+public class RobotsTxtParser {
+    private static final Logger LOGGER = LoggerFactory.getLogger(RobotsTxtParser.class);
 
     private enum Directive {
         USER_AGENT,

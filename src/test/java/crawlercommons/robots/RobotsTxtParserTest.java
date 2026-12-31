@@ -33,7 +33,7 @@ import static java.nio.charset.StandardCharsets.US_ASCII;
 import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.junit.jupiter.api.Assertions.*;
 
-public class RobotRulesParserTest {
+public class RobotsTxtParserTest {
     private static final String LF = "\n";
     private static final String CR = "\r";
     private static final String CRLF = "\r\n";
@@ -44,7 +44,7 @@ public class RobotRulesParserTest {
     }
 
     public static RobotRules createRobotRules(String crawlerName, byte[] contentBytes) {
-        RobotRulesParser robotParser = new RobotRulesParser();
+        RobotsTxtParser robotParser = new RobotsTxtParser();
         return robotParser.parseContent(FAKE_ROBOTS_URL, contentBytes, crawlerName);
     }
 
@@ -886,7 +886,7 @@ public class RobotRulesParserTest {
 
         final String simpleRobotsTxt = "Sitemap: https://www.example.com/sitemap.xml";
 
-        RobotRulesParser robotParser = new RobotRulesParser();
+        RobotsTxtParser robotParser = new RobotsTxtParser();
         RobotRules rules = robotParser.parseContent("example.com", simpleRobotsTxt.getBytes(UTF_8), "a");
 
         assertEquals(1, rules.getSitemaps().size());
@@ -1168,7 +1168,7 @@ public class RobotRulesParserTest {
     void testCrawlDelayGroupMerging() throws Exception {
         byte[] robotstxt = readFile("/robots/crawl-delay-group-merging.txt");
 
-        RobotRulesParser robotParser = new RobotRulesParser();
+        RobotsTxtParser robotParser = new RobotsTxtParser();
 
         RobotRules rules = robotParser.parseContent(FAKE_ROBOTS_URL, robotstxt, "mybot");
         assertEquals(10000, rules.getCrawlDelay());
@@ -1191,7 +1191,7 @@ public class RobotRulesParserTest {
 
     private byte[] readFile(String filename) throws Exception {
         byte[] bigBuffer = new byte[100000];
-        InputStream is = RobotRulesParserTest.class.getResourceAsStream(filename);
+        InputStream is = RobotsTxtParserTest.class.getResourceAsStream(filename);
         int len = is.read(bigBuffer);
         return Arrays.copyOf(bigBuffer, len);
     }
