@@ -134,7 +134,7 @@ public class RobotsTxtParser {
         }
     }
 
-    private static class ParseState {
+    private static class State {
         /**
          * Flag indicating whether the given name of the agent matched.
          */
@@ -171,7 +171,7 @@ public class RobotsTxtParser {
 
         private RobotRules _curRules;
 
-        public ParseState(String url, String productToken) {
+        public State(String url, String productToken) {
             _url = url;
             this.productToken = productToken;
             _curRules = new RobotRules();
@@ -528,7 +528,7 @@ public class RobotsTxtParser {
         // tokenizer doesn't return empty tokens, a \r\n sequence still
         // works since it looks like an empty string between the \r and \n.
         StringTokenizer lineParser = new StringTokenizer(contentAsStr, "\n\r\u0085\u2028\u2029");
-        ParseState parseState = new ParseState(url, productToken);
+        State parseState = new State(url, productToken);
 
         while (lineParser.hasMoreTokens()) {
             String line = lineParser.nextToken();
@@ -596,7 +596,7 @@ public class RobotsTxtParser {
      * @param token
      *            data for directive
      */
-    private void handleUserAgent(ParseState state, Token token) {
+    private void handleUserAgent(State state, Token token) {
         // If we are adding rules, and had already finished reading user agent
         // fields, then we are in a new section, hence stop adding rules.
         if (state.isAddingRules() && state.isFinishedAgentFields()) {
@@ -661,7 +661,7 @@ public class RobotsTxtParser {
      * @param token
      *            data for directive
      */
-    private void handleDisallow(ParseState state, Token token) {
+    private void handleDisallow(State state, Token token) {
         if (!state.isAddingRules()) {
             return;
         }
@@ -695,7 +695,7 @@ public class RobotsTxtParser {
      * @param token
      *            data for directive
      */
-    private void handleAllow(ParseState state, Token token) {
+    private void handleAllow(State state, Token token) {
         if (!state.isAddingRules()) {
             return;
         }
@@ -720,7 +720,7 @@ public class RobotsTxtParser {
      * @param token
      *            data for directive
      */
-    private void handleCrawlDelay(ParseState state, Token token) {
+    private void handleCrawlDelay(State state, Token token) {
         if (!state.isAddingCrawlDelay()) {
             return;
         }
@@ -753,7 +753,7 @@ public class RobotsTxtParser {
      * @param token
      *            data for directive
      */
-    private void handleSitemap(ParseState state, Token token) {
+    private void handleSitemap(State state, Token token) {
 
         String sitemap = token.data();
         try {
@@ -780,7 +780,7 @@ public class RobotsTxtParser {
      * @throws Exception
      *             if the URL is not valid
      */
-    private static URL resolveUrl(ParseState state, String url) throws Exception {
+    private static URL resolveUrl(State state, String url) throws Exception {
         URL base = null;
         try {
             base = new URI(state.getUrl()).toURL();
@@ -799,7 +799,7 @@ public class RobotsTxtParser {
      * @param token
      *            data for directive
      */
-    private void handleHttp(ParseState state, Token token) {
+    private void handleHttp(State state, Token token) {
         String urlFragment = token.data();
         if (urlFragment.contains("sitemap")) {
             Token fixedToken = new Token(Directive.SITEMAP, "http:" + token.data());
